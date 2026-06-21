@@ -1,0 +1,215 @@
+import { create } from 'zustand';
+import type { Spark, SparkType, SparkStatus, SparkRelation, RelationType } from '../types';
+import { getDb, generateId, now, searchSparksFTS } from '../db/client';
+import { sparks, sparkRelations } from '../db/schema';
+import { eq, desc, or } from 'drizzle-orm';
+
+interface SparkState {
+  sparks: Spark[];
+  currentSpark: Spark | null;
+  loading: boolean;
+  filter: { type?: SparkType; status?: SparkStatus };
+  relations: SparkRelation[];
+  searchQuery: string;
+  searchResults: Spark[];
+
+  loadSparks: () => Promise<void>;
+  addSpark: (title: string, type: SparkType) => Promise<Spark>;
+  selectSpark: (id: string) => void;
+  updateSpark: (id: string, data: Partial<Spark>) => Promise<void>;
+  deleteSpark: (id: string) => Promise<void>;
+  setFilter: (filter: Partial<SparkState['filter']>) => void;
+  getFilteredSparks: () => Spark[];
+
+  // Relations
+  loadRelations: () => Promise<void>;
+  addRelation: (fromSparkId: string, toSparkId: string, relationType: RelationType) => Promise<void>;
+  removeRelation: (id: string) => Promise<void>;
+  getRelationsForSpark: (sparkId: string) => SparkRelation[];
+
+  // Search
+  setSearchQuery: (query: string) => void;
+  searchSparks: (query: string) => Promise<void>;
+  clearSearch: () => void;
+}
+
+export const useSparkStore = create<SparkState>((set, get) => ({
+  sparks: [],
+  currentSpark: null,
+  loading: false,
+  filter: {},
+  relations: [],
+  searchQuery: '',
+  searchResults: [],
+
+  loadSparks: async () => {
+    set({ loading: true });
+    try {
+      const db = getDb();
+      const rows = await db.select().from(sparks).orderBy(desc(sparks.createdAt));
+      set({ sparks: rows as Spark[], loading: false });
+    } catch (e) {
+      console.error('Failed to load sparks:', e);
+      set({ loading: false });
+    }
+  },
+
+  addSpark: async (title, type) => {
+    const spark: Spark = {
+      id: generateId(),
+      title,
+      type,
+      status: 'ember',
+      tags: [],
+      related: [],
+      embedding: [],
+      createdAt: now(),
+      updatedAt: now(),
+    };
+    try {
+      const db = getDb();
+      await db.insert(sparks).values(spark);
+      set({ sparks: [spark, ...get().sparks] });
+    } catch (e) {
+      console.error('Failed to save spark:', e);
+      set({ sparks: [spark, ...get().sparks] });
+    }
+    return spark;
+  },
+
+  selectSpark: (id) => {
+    const spark = get().sparks.find(s => s.id === id) || null;
+    set({ currentSpark: spark });
+  },
+
+  updateSpark: async (id, data) => {
+    const updated = { ...data, updatedAt: now() };
+    set({
+      sparks: get().sparks.map(s =>
+        s.id === id ? { ...s, ...updated } : s
+      ),
+      currentSpark: get().currentSpark?.id === id
+        ? { ...get().currentSpark!, ...updated }
+        : get().currentSpark,
+    });
+    try {
+      const db = getDb();
+      await db.update(sparks).set(updated).where(eq(sparks.id, id));
+    } catch (e) {
+      console.error('Failed to update spark:', e);
+    }
+  },
+
+  deleteSpark: async (id) => {
+    set({
+      sparks: get().sparks.filter(s => s.id !== id),
+      currentSpark: get().currentSpark?.id === id ? null : get().currentSpark,
+      relations: get().relations.filter(r => r.fromSparkId !== id && r.toSparkId !== id),
+    });
+    try {
+      const db = getDb();
+      await db.delete(sparks).where(eq(sparks.id, id));
+    } catch (e) {
+      console.error('Failed to delete spark:', e);
+    }
+  },
+
+  setFilter: (filter) => set({ filter: { ...get().filter, ...filter } }),
+
+  getFilteredSparks: () => {
+    const { sparks, filter, searchQuery } = get();
+    let result = sparks;
+
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(s =>
+        s.title.toLowerCase().includes(q) ||
+        s.tags.some(t => t.toLowerCase().includes(q))
+      );
+    }
+
+    if (filter.type && filter.type !== undefined) {
+      result = result.filter(s => s.type === filter.type);
+    }
+    if (filter.status && filter.status !== undefined) {
+      result = result.filter(s => s.status === filter.status);
+    }
+
+    return result;
+  },
+
+  // Relations
+  loadRelations: async () => {
+    try {
+      const db = getDb();
+      const rows = await db.select().from(sparkRelations).orderBy(desc(sparkRelations.createdAt));
+      set({ relations: rows as SparkRelation[] });
+    } catch (e) {
+      console.error('Failed to load relations:', e);
+    }
+  },
+
+  addRelation: async (fromSparkId, toSparkId, relationType) => {
+    const relation: SparkRelation = {
+      id: generateId(),
+      fromSparkId,
+      toSparkId,
+      relationType,
+      createdAt: now(),
+    };
+    try {
+      const db = getDb();
+      await db.insert(sparkRelations).values(relation);
+      set({ relations: [relation, ...get().relations] });
+    } catch (e) {
+      console.error('Failed to save relation:', e);
+      set({ relations: [relation, ...get().relations] });
+    }
+  },
+
+  removeRelation: async (id) => {
+    set({ relations: get().relations.filter(r => r.id !== id) });
+    try {
+      const db = getDb();
+      await db.delete(sparkRelations).where(eq(sparkRelations.id, id));
+    } catch (e) {
+      console.error('Failed to remove relation:', e);
+    }
+  },
+
+  getRelationsForSpark: (sparkId) => {
+    return get().relations.filter(
+      r => r.fromSparkId === sparkId || r.toSparkId === sparkId
+    );
+  },
+
+  // Search
+  setSearchQuery: (query) => {
+    set({ searchQuery: query });
+  },
+
+  searchSparks: async (query) => {
+    if (!query.trim()) {
+      set({ searchResults: [], searchQuery: '' });
+      return;
+    }
+    set({ searchQuery: query, loading: true });
+    try {
+      const results = await searchSparksFTS(query);
+      set({ searchResults: results, loading: false });
+    } catch (e) {
+      console.error('FTS5 search failed, falling back to local filter:', e);
+      // Fallback: local filter
+      const q = query.toLowerCase();
+      const results = get().sparks.filter(s =>
+        s.title.toLowerCase().includes(q) ||
+        s.tags.some(t => t.toLowerCase().includes(q))
+      );
+      set({ searchResults: results, loading: false });
+    }
+  },
+
+  clearSearch: () => {
+    set({ searchQuery: '', searchResults: [] });
+  },
+}));
