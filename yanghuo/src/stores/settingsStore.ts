@@ -3,6 +3,9 @@ import type { Settings } from '../types';
 import { getDb } from '../db/client';
 import { settings } from '../db/schema';
 import { eq } from 'drizzle-orm';
+import { encryptKey, decryptKey } from '../services/crypto';
+
+const ENCRYPTED_FIELDS = new Set(['deepseekApiKey', 'openaiApiKey', 'claudeApiKey', 'tavilyApiKey', 'braveApiKey']);
 
 const DEFAULT_SETTINGS: Settings = {
   llmProvider: 'deepseek',
@@ -19,7 +22,11 @@ async function loadSetting(key: string): Promise<string | null> {
   try {
     const db = getDb();
     const rows = await db.select().from(settings).where(eq(settings.key, key));
-    return rows[0]?.value ?? null;
+    const val = rows[0]?.value ?? null;
+    if (val !== null && ENCRYPTED_FIELDS.has(key)) {
+      return await decryptKey(val);
+    }
+    return val;
   } catch {
     return null;
   }
@@ -28,9 +35,13 @@ async function loadSetting(key: string): Promise<string | null> {
 async function saveSetting(key: string, value: string): Promise<void> {
   try {
     const db = getDb();
-    await db.insert(settings).values({ key, value }).onConflictDoUpdate({
+    let storedValue = value;
+    if (ENCRYPTED_FIELDS.has(key) && value) {
+      storedValue = await encryptKey(value);
+    }
+    await db.insert(settings).values({ key, value: storedValue }).onConflictDoUpdate({
       target: settings.key,
-      set: { value },
+      set: { value: storedValue },
     });
   } catch (e) {
     console.error('Failed to save setting:', key, e);

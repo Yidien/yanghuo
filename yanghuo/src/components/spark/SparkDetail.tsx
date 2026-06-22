@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { ContentCard } from '../../types';
 import { useSparkStore } from '../../stores/sparkStore';
+import { useDiscussionStore } from '../../stores/discussionStore';
 import { DiscussionView } from '../discussion/DiscussionView';
 import { NoteEditor } from '../notes/NoteEditor';
 import { getDb } from '../../db/client';
@@ -23,10 +24,15 @@ const SOURCE_LABELS: Record<string, string> = {
 
 export function SparkDetail() {
   const { currentSpark } = useSparkStore();
+  const {
+    discussions, currentDiscussion, loadDiscussions,
+    createDiscussion, selectDiscussion,
+  } = useDiscussionStore();
   const [noteHtml, setNoteHtml] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
   const [references, setReferences] = useState<ContentCard[]>([]);
-  const [activeTab, setActiveTab] = useState<'notes' | 'references'>('notes');
+  const [activeTab, setActiveTab] = useState<'discussions' | 'notes' | 'references'>('discussions');
+  const [creatingDiscussion, setCreatingDiscussion] = useState(false);
 
   const loadReferences = useCallback(async () => {
     if (!currentSpark) return;
@@ -45,9 +51,10 @@ export function SparkDetail() {
   useEffect(() => {
     if (currentSpark) {
       loadReferences();
+      loadDiscussions(currentSpark.id);
     }
-    setNote('');
-  }, [currentSpark?.id, loadReferences]);
+    setNoteHtml('');
+  }, [currentSpark?.id, loadReferences, loadDiscussions]);
 
   if (!currentSpark) {
     return (
@@ -87,6 +94,14 @@ export function SparkDetail() {
     }
   };
 
+  const handleNewDiscussion = async () => {
+    setCreatingDiscussion(true);
+    try {
+      await createDiscussion(currentSpark.id, `对话 ${discussions.length + 1}`);
+    } catch { /* handled in store */ }
+    finally { setCreatingDiscussion(false); }
+  };
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Header */}
@@ -106,10 +121,20 @@ export function SparkDetail() {
 
       {/* Content area: two-column layout */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left panel: notes + references */}
+        {/* Left panel: discussions / notes / references */}
         <div className="w-96 border-r border-zinc-700 flex flex-col shrink-0">
           {/* Tab switcher */}
           <div className="flex border-b border-zinc-700 shrink-0">
+            <button
+              onClick={() => setActiveTab('discussions')}
+              className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                activeTab === 'discussions'
+                  ? 'text-orange-400 border-b-2 border-orange-500 bg-orange-500/5'
+                  : 'text-zinc-400 hover:text-zinc-300'
+              }`}
+            >
+              讨论 ({discussions.length})
+            </button>
             <button
               onClick={() => setActiveTab('notes')}
               className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
@@ -128,13 +153,59 @@ export function SparkDetail() {
                   : 'text-zinc-400 hover:text-zinc-300'
               }`}
             >
-              参考资料 ({references.length})
+              资料 ({references.length})
             </button>
           </div>
 
           {/* Tab content */}
-          <div className="flex-1 overflow-y-auto">
-            {activeTab === 'notes' ? (
+          <div className="flex-1 overflow-hidden">
+            {activeTab === 'discussions' ? (
+              <div className="flex flex-col h-full">
+                <div className="p-3 border-b border-zinc-800 shrink-0">
+                  <button
+                    onClick={handleNewDiscussion}
+                    disabled={creatingDiscussion}
+                    className="w-full py-2 rounded-lg text-sm font-medium bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25 disabled:opacity-50 transition-colors"
+                  >
+                    {creatingDiscussion ? '创建中...' : '+ 新对话'}
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {discussions.length === 0 ? (
+                    <div className="text-center text-zinc-500 py-8">
+                      <p className="text-sm">暂无对话</p>
+                      <p className="text-xs mt-1">创建一个新对话开始探索</p>
+                    </div>
+                  ) : (
+                    discussions.map(disc => (
+                      <button
+                        key={disc.id}
+                        onClick={() => selectDiscussion(disc.id)}
+                        className={`w-full text-left px-4 py-3 border-b border-zinc-800 transition-colors ${
+                          currentDiscussion?.id === disc.id
+                            ? 'bg-orange-500/10 border-l-2 border-l-orange-500'
+                            : 'hover:bg-zinc-800/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className={`text-sm font-medium ${
+                            currentDiscussion?.id === disc.id ? 'text-orange-400' : 'text-zinc-200'
+                          }`}>{disc.title}</span>
+                          {disc.archived && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-orange-500/10 text-orange-400">
+                              已归档
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-1">
+                          {disc.messages.length} 条消息 · {new Date(disc.updatedAt).toLocaleDateString('zh-CN')}
+                        </p>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : activeTab === 'notes' ? (
               <div className="flex-1 flex flex-col">
                 <NoteEditor
                   content={noteHtml}
@@ -145,7 +216,7 @@ export function SparkDetail() {
                 />
               </div>
             ) : (
-              <div className="p-4 space-y-3">
+              <div className="p-4 space-y-3 overflow-y-auto h-full">
                 {references.length === 0 ? (
                   <div className="text-center text-zinc-500 py-8">
                     <p className="text-sm">暂无参考资料</p>

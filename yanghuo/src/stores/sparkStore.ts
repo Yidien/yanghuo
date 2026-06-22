@@ -65,8 +65,35 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     set({ loading: true });
     try {
       const db = getDb();
-      const rows = await db.select().from(sparks).orderBy(desc(sparks.createdAt));
-      set({ sparks: rows as Spark[], loading: false });
+      const allRows = await db.select().from(sparks).orderBy(desc(sparks.createdAt));
+
+      // Purge sparks deleted > 30 days ago
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const expiredIds: string[] = [];
+      const activeSparks: Spark[] = [];
+
+      for (const row of allRows) {
+        const spark = row as Spark;
+        if (spark.deletedAt && spark.deletedAt < thirtyDaysAgo) {
+          expiredIds.push(spark.id);
+        } else if (!spark.deletedAt) {
+          activeSparks.push(spark);
+        }
+      }
+
+      // Clean up expired sparks from DB
+      if (expiredIds.length > 0) {
+        try {
+          for (const id of expiredIds) {
+            await db.delete(sparks).where(eq(sparks.id, id));
+            syncSparkFTS({ id, title: '', tags: [] }, 'delete');
+          }
+        } catch (e) {
+          console.error('Failed to purge expired sparks:', e);
+        }
+      }
+
+      set({ sparks: activeSparks, loading: false });
     } catch (e) {
       console.error('Failed to load sparks:', e);
       set({ loading: false });
@@ -126,6 +153,7 @@ export const useSparkStore = create<SparkState>((set, get) => ({
   },
 
   deleteSpark: async (id) => {
+    const deletedAt = now();
     set({
       sparks: get().sparks.filter(s => s.id !== id),
       currentSpark: get().currentSpark?.id === id ? null : get().currentSpark,
@@ -133,10 +161,9 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     });
     try {
       const db = getDb();
-      await db.delete(sparks).where(eq(sparks.id, id));
-      syncSparkFTS({ id, title: '', tags: [] }, 'delete');
+      await db.update(sparks).set({ deletedAt, updatedAt: now() } as any).where(eq(sparks.id, id));
     } catch (e) {
-      console.error('Failed to delete spark:', e);
+      console.error('Failed to soft-delete spark:', e);
     }
   },
 

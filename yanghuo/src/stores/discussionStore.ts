@@ -184,10 +184,26 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
         console.error('Failed to persist discussion:', e);
       }
     } catch (e) {
-      console.error('Chat error:', e);
+      let errorContent: string;
+      const errMsg = (e as Error).message || '未知错误';
+
+      if (errMsg.includes('429') || errMsg.includes('Too Many')) {
+        errorContent = '请求太频繁，请稍后再试';
+      } else if (errMsg.includes('401') || errMsg.includes('API key')) {
+        errorContent = 'API Key 无效，请在设置中更新';
+      } else if (errMsg.includes('timeout') || errMsg.includes('AbortError')) {
+        errorContent = '请求超时，请检查网络后重试';
+      } else if (errMsg.includes('Failed to fetch') || errMsg.includes('NetworkError')) {
+        errorContent = '网络连接已断开，请检查网络';
+      } else if (errMsg.includes('fetch')) {
+        errorContent = '网络连接已断开，请检查网络';
+      } else {
+        errorContent = `请求失败: ${errMsg}`;
+      }
+
       const errorMsg: ChatMessage = {
         role: 'assistant',
-        content: `❌ 请求失败: ${(e as Error).message}`,
+        content: errorContent,
         timestamp: now(),
       };
       const finalDiscussion = {

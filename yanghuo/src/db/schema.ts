@@ -8,6 +8,7 @@ export const sparks = sqliteTable('sparks', {
   tags: text('tags', { mode: 'json' }).$type<string[]>().default([]),
   related: text('related', { mode: 'json' }).$type<string[]>().default([]),
   embedding: text('embedding', { mode: 'json' }).$type<number[]>().default([]),
+  deletedAt: text('deleted_at'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
