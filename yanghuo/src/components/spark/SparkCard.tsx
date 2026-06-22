@@ -2,19 +2,35 @@ import { useState } from 'react';
 import type { Spark, SparkType } from '../../types';
 import { SparkStatusBadge, SparkTypeBadge } from './SparkStatusBadge';
 
+function highlightText(text: string, query: string): string | React.ReactNode {
+  if (!query) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escaped})`, 'gi');
+  const parts = text.split(regex);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    regex.test(part)
+      ? <mark key={i} className="bg-orange-500/20 text-orange-400 rounded px-0.5">{part}</mark>
+      : part
+  );
+}
+
 interface SparkCardProps {
   spark: Spark;
   onClick: (id: string) => void;
+  searchQuery?: string;
 }
 
-export function SparkCard({ spark, onClick }: SparkCardProps) {
+export function SparkCard({ spark, onClick, searchQuery }: SparkCardProps) {
   return (
     <div
       className="p-4 bg-zinc-900 border-b border-zinc-700 hover:border-l-2 hover:border-l-orange-500 hover:bg-zinc-950 cursor-pointer transition-colors"
       onClick={() => onClick(spark.id)}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-base font-semibold text-zinc-100 truncate">{spark.title}</h3>
+        <h3 className="text-base font-semibold text-zinc-100 truncate">
+          {highlightText(spark.title, searchQuery || '')}
+        </h3>
         <div className="flex items-center gap-1.5 shrink-0">
           <SparkTypeBadge type={spark.type} />
           <SparkStatusBadge status={spark.status} />
@@ -25,7 +41,9 @@ export function SparkCard({ spark, onClick }: SparkCardProps) {
         {spark.tags.length > 0 && (
           <div className="flex gap-1">
             {spark.tags.slice(0, 3).map(tag => (
-              <span key={tag} className="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-300">#{tag}</span>
+              <span key={tag} className="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-300">
+                {highlightText(tag, searchQuery || '')}
+              </span>
             ))}
           </div>
         )}

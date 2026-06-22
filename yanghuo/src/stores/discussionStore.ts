@@ -4,18 +4,22 @@ import { getDb, generateId, now } from '../db/client';
 import { discussions } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { streamChat, searchWeb } from '../services/llm';
+import { buildFullLocalContext } from '../services/localContext';
 import { useSettingsStore } from './settingsStore';
+import { useSparkStore } from './sparkStore';
 
 interface DiscussionState {
   discussions: Discussion[];
   currentDiscussion: Discussion | null;
   streaming: boolean;
   streamingContent: string;
+  localContextEnabled: boolean;
   loadDiscussions: (sparkId: string) => Promise<void>;
   createDiscussion: (sparkId: string, title: string) => Promise<Discussion>;
   selectDiscussion: (id: string) => void;
   sendMessage: (message: string, depthLevel: DepthLevel) => Promise<void>;
   archiveDiscussion: (id: string) => Promise<ArchiveResult | null>;
+  setLocalContextEnabled: (enabled: boolean) => void;
 }
 
 export const useDiscussionStore = create<DiscussionState>((set, get) => ({
@@ -23,6 +27,7 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
   currentDiscussion: null,
   streaming: false,
   streamingContent: '',
+  localContextEnabled: true,
 
   loadDiscussions: async (sparkId) => {
     try {
@@ -118,10 +123,29 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
 
       // Build context
       const contextParts: string[] = [];
+      let usedSparkIds: string[] = [];
+
+      // Local knowledge base context (Phase 2.3 + 2.4)
+      if (get().localContextEnabled) {
+        try {
+          const sparkId = useSparkStore.getState().currentSpark?.id;
+          if (sparkId) {
+            const localResult = await buildFullLocalContext(message, sparkId);
+            if (localResult.systemContext) {
+              contextParts.push(localResult.systemContext);
+              usedSparkIds = localResult.usedSparkIds;
+            }
+          }
+        } catch (e) {
+          console.warn('Local context build failed (non-critical):', e);
+        }
+      }
+
+      // External search results
       if (searchResults.length > 0) {
         contextParts.push('参考资料：\n' + searchResults.map(r => `- ${r.title}: ${r.snippet}`).join('\n'));
       }
-      const contextPrefix = contextParts.length > 0 ? contextParts.join('\n\n') + '\n\n' : '';
+      const contextPrefix = contextParts.length > 0 ? contextParts.join('\n\n') + '\n\n用户问题：' : '';
 
       const chatMessages = updatedMessages.map(m => ({
         role: m.role,
@@ -146,6 +170,7 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
         depthLevel,
         timestamp: now(),
         sources: searchResults,
+        localSparkIds: usedSparkIds.length > 0 ? usedSparkIds : undefined,
       };
 
       const finalMessages = [...updatedMessages, assistantMsg];
@@ -182,4 +207,6 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
     // Will be implemented in Phase 4
     return null;
   },
+
+  setLocalContextEnabled: (enabled) => set({ localContextEnabled: enabled }),
 }));

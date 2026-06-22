@@ -46,6 +46,7 @@ export interface ChatMessage {
   depthLevel?: DepthLevel;
   timestamp: string;
   sources?: SearchResult[];
+  localSparkIds?: string[];
 }
 
 export interface Discussion {

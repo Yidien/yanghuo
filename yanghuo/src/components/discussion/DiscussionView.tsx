@@ -11,7 +11,7 @@ const DEPTH_OPTIONS: { key: DepthLevel; label: string }[] = [
 ];
 
 export function DiscussionView() {
-  const { currentSpark } = useSparkStore();
+  const { currentSpark, sparks } = useSparkStore();
   const {
     currentDiscussion,
     streaming,
@@ -19,6 +19,8 @@ export function DiscussionView() {
     createDiscussion,
     sendMessage,
     loadDiscussions,
+    localContextEnabled,
+    setLocalContextEnabled,
   } = useDiscussionStore();
   const [input, setInput] = useState('');
   const [depth, setDepth] = useState<DepthLevel>('textbook');
@@ -86,6 +88,23 @@ export function DiscussionView() {
                   {DEPTH_OPTIONS.find(d => d.key === msg.depthLevel)?.label}
                 </div>
               )}
+              {msg.localSparkIds && msg.localSparkIds.length > 0 && msg.role === 'assistant' && (
+                <div className="mt-2 pt-2 border-t border-orange-500/20">
+                  <span className="text-xs text-orange-400">
+                    已引用 {msg.localSparkIds.length} 个本地火花
+                  </span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {msg.localSparkIds.map(id => {
+                      const spark = sparks.find(s => s.id === id);
+                      return spark ? (
+                        <span key={id} className="px-1.5 py-0.5 bg-orange-500/10 border border-orange-500/20 rounded text-xs text-orange-400">
+                          {spark.title}
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
               {msg.sources && msg.sources.length > 0 && (
                 <div className="mt-2 pt-2 border-t border-orange-500/20 space-y-1">
                   {msg.sources.map((s, si) => (
@@ -112,21 +131,37 @@ export function DiscussionView() {
 
       {/* Input area */}
       <div className="border-t border-zinc-700 px-6 py-4">
-        {/* Depth selector */}
-        <div className="flex gap-2 mb-3">
-          {DEPTH_OPTIONS.map(opt => (
-            <button
-              key={opt.key}
-              onClick={() => setDepth(opt.key)}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                depth === opt.key
-                  ? 'bg-orange-500 text-white'
-                  : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        {/* Depth selector + local context toggle */}
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex gap-2">
+            {DEPTH_OPTIONS.map(opt => (
+              <button
+                key={opt.key}
+                onClick={() => setDepth(opt.key)}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                  depth === opt.key
+                    ? 'bg-orange-500 text-white'
+                    : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setLocalContextEnabled(!localContextEnabled)}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+              localContextEnabled
+                ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
+                : 'bg-zinc-800 text-zinc-500 border border-zinc-700'
+            }`}
+            title={localContextEnabled ? '已启用本地知识库引用' : '本地知识库引用已关闭'}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            本地
+          </button>
         </div>
 
         {/* Input */}

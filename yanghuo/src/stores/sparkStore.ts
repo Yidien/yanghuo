@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import type { Spark, SparkType, SparkStatus, SparkRelation, RelationType } from '../types';
 import { getDb, generateId, now } from '../db/client';
 import { sparks, sparkRelations } from '../db/schema';
-import { eq, desc, or } from 'drizzle-orm';
+import { eq, desc } from 'drizzle-orm';
+import { CapacitorSQLite } from '@capacitor-community/sqlite';
 
 interface SparkState {
   sparks: Spark[];
@@ -31,6 +32,24 @@ interface SparkState {
   setSearchQuery: (query: string) => void;
   searchSparks: (query: string) => Promise<void>;
   clearSearch: () => void;
+}
+
+async function syncSparkFTS(spark: { id: string; title: string; tags: string[] }, action: 'insert' | 'delete') {
+  try {
+    if (action === 'insert') {
+      await CapacitorSQLite.execute({
+        database: 'yanghuo',
+        statements: `INSERT INTO sparks_fts(rowid, title, tags) VALUES ((SELECT rowid FROM sparks WHERE id = '${spark.id}'), '${spark.title.replace(/'/g, "''")}', '${spark.tags.join(' ').replace(/'/g, "''")}')`,
+      });
+    } else {
+      await CapacitorSQLite.execute({
+        database: 'yanghuo',
+        statements: `DELETE FROM sparks_fts WHERE rowid = (SELECT rowid FROM sparks WHERE id = '${spark.id}')`,
+      });
+    }
+  } catch (e) {
+    console.warn('FTS sync failed (non-critical):', e);
+  }
 }
 
 export const useSparkStore = create<SparkState>((set, get) => ({
@@ -70,6 +89,7 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       const db = getDb();
       await db.insert(sparks).values(spark);
       set({ sparks: [spark, ...get().sparks] });
+      syncSparkFTS(spark, 'insert');
     } catch (e) {
       console.error('Failed to save spark:', e);
       set({ sparks: [spark, ...get().sparks] });
@@ -84,6 +104,7 @@ export const useSparkStore = create<SparkState>((set, get) => ({
 
   updateSpark: async (id, data) => {
     const updated = { ...data, updatedAt: now() };
+    const current = get().sparks.find(s => s.id === id);
     set({
       sparks: get().sparks.map(s =>
         s.id === id ? { ...s, ...updated } : s
@@ -95,6 +116,10 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     try {
       const db = getDb();
       await db.update(sparks).set(updated).where(eq(sparks.id, id));
+      if (current && (updated.title || updated.tags)) {
+        syncSparkFTS({ id, title: updated.title || current.title, tags: updated.tags || current.tags }, 'delete');
+        syncSparkFTS({ id, title: updated.title || current.title, tags: updated.tags || current.tags }, 'insert');
+      }
     } catch (e) {
       console.error('Failed to update spark:', e);
     }
@@ -109,6 +134,7 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     try {
       const db = getDb();
       await db.delete(sparks).where(eq(sparks.id, id));
+      syncSparkFTS({ id, title: '', tags: [] }, 'delete');
     } catch (e) {
       console.error('Failed to delete spark:', e);
     }
@@ -194,7 +220,42 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       return;
     }
     set({ searchQuery: query, loading: true });
-    // Local filter (FTS5 may not be available on web platform)
+
+    try {
+      const words = query.split(/\s+/).filter(w => w.length > 0);
+      const ftsQuery = words.map(w => `"${w}"*`).join(' ');
+      const result = await CapacitorSQLite.query({
+        database: 'yanghuo',
+        statement: `
+          SELECT s.* FROM sparks s
+          INNER JOIN sparks_fts fts ON s.rowid = fts.rowid
+          WHERE sparks_fts MATCH ?
+          ORDER BY rank
+          LIMIT 20
+        `,
+        values: [ftsQuery],
+      });
+
+      if (result.values && result.values.length > 0) {
+        const results = result.values.map((row: any) => ({
+          id: row.id,
+          title: row.title,
+          type: row.type,
+          status: row.status,
+          tags: JSON.parse(row.tags || '[]'),
+          related: JSON.parse(row.related || '[]'),
+          embedding: JSON.parse(row.embedding || '[]'),
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        }));
+        set({ searchResults: results, loading: false });
+        return;
+      }
+    } catch (e) {
+      console.warn('FTS5 search failed, falling back to local filter:', e);
+    }
+
+    // Fallback to local filter
     const q = query.toLowerCase();
     const results = get().sparks.filter(s =>
       s.title.toLowerCase().includes(q) ||

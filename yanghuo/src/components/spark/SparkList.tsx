@@ -65,6 +65,7 @@ export function SparkList({ onSelectSpark }: SparkListProps) {
               key={spark.id}
               spark={spark}
               onClick={onSelectSpark}
+              searchQuery={searchQuery}
             />
           ))
         )}
