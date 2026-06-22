@@ -27,13 +27,13 @@ export function SettingsPage() {
   return (
     <div className="max-w-2xl mx-auto p-6 space-y-8">
       <div>
-        <h2 className="text-xl font-bold text-warm-900">设置</h2>
-        <p className="text-sm text-warm-500 mt-1">配置 API 密钥和默认选项</p>
+        <h2 className="text-xl font-bold text-zinc-100">设置</h2>
+        <p className="text-sm text-zinc-400 mt-1">配置 API 密钥和默认选项</p>
       </div>
 
       {/* LLM Provider */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-warm-700 uppercase tracking-wide">LLM 提供商</h3>
+        <h3 className="text-sm font-semibold text-zinc-300 uppercase tracking-wide">LLM 提供商</h3>
         <div className="flex gap-2">
           {PROVIDERS.map(p => (
             <button
@@ -41,8 +41,8 @@ export function SettingsPage() {
               onClick={() => updateSettings({ llmProvider: p.key })}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 settings.llmProvider === p.key
-                  ? 'bg-accent text-white'
-                  : 'bg-warm-100 text-warm-600 hover:bg-warm-200'
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
               }`}
             >
               {p.label}
@@ -52,7 +52,7 @@ export function SettingsPage() {
 
         {/* API Key */}
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-warm-700">
+          <label className="block text-sm font-medium text-zinc-300">
             {PROVIDERS.find(p => p.key === settings.llmProvider)?.label} API Key
           </label>
           <div className="flex gap-2">
@@ -67,11 +67,11 @@ export function SettingsPage() {
                 updateSettings(updates);
               }}
               placeholder={PROVIDERS.find(p => p.key === settings.llmProvider)?.placeholder}
-              className="flex-1 px-3 py-2 border border-warm-300 rounded-lg text-sm focus:ring-2 focus:ring-accent/30 focus:border-accent outline-none"
+              className="flex-1 px-3 py-2 bg-zinc-800 text-zinc-100 placeholder-zinc-500 border border-zinc-700 rounded-lg text-sm focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none"
             />
             <button
               onClick={() => setShowKeys(!showKeys)}
-              className="px-3 py-2 text-sm text-warm-500 hover:text-warm-700 border border-warm-300 rounded-lg transition-colors"
+              className="px-3 py-2 text-sm text-zinc-400 hover:text-zinc-200 border border-zinc-700 rounded-lg transition-colors"
             >
               {showKeys ? '隐藏' : '显示'}
             </button>
@@ -81,30 +81,30 @@ export function SettingsPage() {
 
       {/* Search API */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-warm-700 uppercase tracking-wide">搜索 API</h3>
+        <h3 className="text-sm font-semibold text-zinc-300 uppercase tracking-wide">搜索 API</h3>
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-warm-700">Tavily API Key（可选）</label>
+          <label className="block text-sm font-medium text-zinc-300">Tavily API Key（可选）</label>
           <input
             type={showKeys ? 'text' : 'password'}
             value={settings.tavilyApiKey}
             onChange={(e) => updateSettings({ tavilyApiKey: e.target.value })}
             placeholder="tvly-..."
-            className="w-full px-3 py-2 border border-warm-300 rounded-lg text-sm focus:ring-2 focus:ring-accent/30 focus:border-accent outline-none"
+            className="w-full px-3 py-2 bg-zinc-800 text-zinc-100 placeholder-zinc-500 border border-zinc-700 rounded-lg text-sm focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none"
           />
-          <label className="block text-sm font-medium text-warm-700">Brave API Key（可选）</label>
+          <label className="block text-sm font-medium text-zinc-300">Brave API Key（可选）</label>
           <input
             type={showKeys ? 'text' : 'password'}
             value={settings.braveApiKey}
             onChange={(e) => updateSettings({ braveApiKey: e.target.value })}
             placeholder="BSA..."
-            className="w-full px-3 py-2 border border-warm-300 rounded-lg text-sm focus:ring-2 focus:ring-accent/30 focus:border-accent outline-none"
+            className="w-full px-3 py-2 bg-zinc-800 text-zinc-100 placeholder-zinc-500 border border-zinc-700 rounded-lg text-sm focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none"
           />
         </div>
       </section>
 
       {/* Default Depth Level */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-warm-700 uppercase tracking-wide">默认深度</h3>
+        <h3 className="text-sm font-semibold text-zinc-300 uppercase tracking-wide">默认深度</h3>
         <div className="space-y-2">
           {DEPTH_OPTIONS.map(opt => (
             <button
@@ -112,12 +112,12 @@ export function SettingsPage() {
               onClick={() => updateSettings({ defaultDepthLevel: opt.key })}
               className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
                 settings.defaultDepthLevel === opt.key
-                  ? 'border-accent bg-accent-subtle'
-                  : 'border-warm-200 hover:border-warm-300'
+                  ? 'border-orange-500 bg-orange-500/15'
+                  : 'border-zinc-700 hover:border-zinc-600'
               }`}
             >
               <div className="font-medium text-sm">{opt.label}</div>
-              <div className="text-xs text-warm-500 mt-0.5">{opt.desc}</div>
+              <div className="text-xs text-zinc-400 mt-0.5">{opt.desc}</div>
             </button>
           ))}
         </div>
@@ -125,13 +125,13 @@ export function SettingsPage() {
 
       {/* Ollama (advanced) */}
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-warm-700 uppercase tracking-wide">Ollama（高级）</h3>
-        <label className="block text-sm font-medium text-warm-700">Ollama Base URL</label>
+        <h3 className="text-sm font-semibold text-zinc-300 uppercase tracking-wide">Ollama（高级）</h3>
+        <label className="block text-sm font-medium text-zinc-300">Ollama Base URL</label>
         <input
           type="text"
           value={settings.ollamaBaseUrl}
           onChange={(e) => updateSettings({ ollamaBaseUrl: e.target.value })}
-          className="w-full px-3 py-2 border border-warm-300 rounded-lg text-sm focus:ring-2 focus:ring-accent/30 focus:border-accent outline-none"
+          className="w-full px-3 py-2 bg-zinc-800 text-zinc-100 placeholder-zinc-500 border border-zinc-700 rounded-lg text-sm focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none"
         />
       </section>
     </div>

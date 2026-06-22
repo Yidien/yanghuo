@@ -21,8 +21,8 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
 
   if (!html) {
     return (
-      <pre className="my-3 rounded-lg bg-warm-800 p-4 overflow-x-auto">
-        <code className="text-sm text-warm-200 font-mono">{code}</code>
+      <pre className="my-3 rounded-lg bg-zinc-800 p-4 overflow-x-auto">
+        <code className="text-sm text-zinc-300 font-mono">{code}</code>
       </pre>
     );
   }
@@ -37,7 +37,7 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
 
 function InlineCode({ children }: { children?: React.ReactNode }) {
   return (
-    <code className="px-1.5 py-0.5 rounded bg-warm-200 text-warm-800 text-sm font-mono">
+    <code className="px-1.5 py-0.5 rounded bg-zinc-700 text-zinc-200 text-sm font-mono">
       {children}
     </code>
   );
@@ -70,27 +70,27 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
     h2: ({ children }: any) => <h2 className="text-base font-bold mt-3 mb-1.5">{children}</h2>,
     h3: ({ children }: any) => <h3 className="text-sm font-semibold mt-3 mb-1">{children}</h3>,
     blockquote: ({ children }: any) => (
-      <blockquote className="border-l-3 border-accent pl-3 my-2 text-warm-600 italic">
+      <blockquote className="border-l-3 border-orange-500 pl-3 my-2 text-zinc-400 italic">
         {children}
       </blockquote>
     ),
     a: ({ href, children }: any) => (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
+      <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
         {children}
       </a>
     ),
     table: ({ children }: any) => (
       <div className="overflow-x-auto my-3">
-        <table className="min-w-full border-collapse border border-warm-200 text-sm">{children}</table>
+        <table className="min-w-full border-collapse border border-zinc-700 text-sm">{children}</table>
       </div>
     ),
     th: ({ children }: any) => (
-      <th className="border border-warm-200 px-3 py-1.5 bg-warm-100 font-semibold text-left">{children}</th>
+      <th className="border border-zinc-700 px-3 py-1.5 bg-zinc-800 font-semibold text-left">{children}</th>
     ),
     td: ({ children }: any) => (
-      <td className="border border-warm-200 px-3 py-1.5">{children}</td>
+      <td className="border border-zinc-700 px-3 py-1.5">{children}</td>
     ),
-    hr: () => <hr className="my-4 border-warm-200" />,
+    hr: () => <hr className="my-4 border-zinc-700" />,
   }), []);
 
   return (

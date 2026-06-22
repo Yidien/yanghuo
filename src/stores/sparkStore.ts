@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Spark, SparkType, SparkStatus, SparkRelation, RelationType } from '../types';
-import { getDb, generateId, now, searchSparksFTS } from '../db/client';
+import { getDb, generateId, now } from '../db/client';
 import { sparks, sparkRelations } from '../db/schema';
 import { eq, desc, or } from 'drizzle-orm';
 
@@ -194,19 +194,13 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       return;
     }
     set({ searchQuery: query, loading: true });
-    try {
-      const results = await searchSparksFTS(query);
-      set({ searchResults: results, loading: false });
-    } catch (e) {
-      console.error('FTS5 search failed, falling back to local filter:', e);
-      // Fallback: local filter
-      const q = query.toLowerCase();
-      const results = get().sparks.filter(s =>
-        s.title.toLowerCase().includes(q) ||
-        s.tags.some(t => t.toLowerCase().includes(q))
-      );
-      set({ searchResults: results, loading: false });
-    }
+    // Local filter (FTS5 may not be available on web platform)
+    const q = query.toLowerCase();
+    const results = get().sparks.filter(s =>
+      s.title.toLowerCase().includes(q) ||
+      s.tags.some(t => t.toLowerCase().includes(q))
+    );
+    set({ searchResults: results, loading: false });
   },
 
   clearSearch: () => {

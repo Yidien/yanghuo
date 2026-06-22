@@ -31,17 +31,17 @@ export function AppLayout() {
   const getSparkTitle = (id: string) => sparks.find(s => s.id === id)?.title || '未知火花';
 
   return (
-    <div className="flex h-screen bg-warm-50">
+    <div className="flex h-screen bg-zinc-950">
       {/* 侧边栏 */}
-      <aside className="w-80 border-r border-warm-200 bg-warm-50 flex flex-col shrink-0">
-        <div className="p-4 border-b border-warm-200 flex items-center justify-between">
+      <aside className="w-80 border-r border-zinc-700 bg-zinc-950 flex flex-col shrink-0">
+        <div className="p-4 border-b border-zinc-700 flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-warm-900 tracking-tight">🔥 养火</h1>
-            <p className="text-xs text-warm-500 mt-0.5">捕捉念头，养大火</p>
+            <h1 className="text-xl font-bold text-zinc-100 tracking-tight">🔥 养火</h1>
+            <p className="text-xs text-zinc-400 mt-0.5">捕捉念头，养大火</p>
           </div>
           <button
             onClick={() => setView(view === 'settings' ? 'home' : 'settings')}
-            className="p-2 rounded-lg hover:bg-warm-100 text-warm-500 transition-colors"
+            className="p-2 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors"
             title="设置"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -64,18 +64,18 @@ export function AppLayout() {
         ) : currentSpark ? (
           <div className="flex-1 flex flex-col overflow-hidden">
             {/* Spark header with relation button */}
-            <div className="p-4 border-b border-warm-200 bg-white flex items-center justify-between shrink-0">
+            <div className="p-4 border-b border-zinc-700 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <h2 className="text-lg font-semibold text-warm-900">{currentSpark.title}</h2>
+                <h2 className="text-lg font-semibold text-zinc-100">{currentSpark.title}</h2>
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                  currentSpark.type === 'knowledge' ? 'bg-blue-50 text-blue-600' : 'bg-purple-50 text-purple-600'
+                  currentSpark.type === 'knowledge' ? 'bg-blue-500/15 text-blue-400' : 'bg-purple-500/15 text-purple-400'
                 }`}>
                   {currentSpark.type === 'knowledge' ? '知识' : '创意'}
                 </span>
               </div>
               <button
                 onClick={() => setShowRelateModal(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-warm-600 hover:bg-warm-100 rounded-lg transition-colors border border-warm-200"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-zinc-300 hover:bg-zinc-800 rounded-lg transition-colors border border-zinc-700"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="12" x2="6" y2="12"/><line x1="12" y1="18" x2="12" y2="6"/>
@@ -86,25 +86,25 @@ export function AppLayout() {
 
             {/* Relations list */}
             {currentRelations.length > 0 && (
-              <div className="px-4 py-2 border-b border-warm-100 bg-warm-50 shrink-0">
+              <div className="px-4 py-2 border-b border-zinc-800 bg-zinc-900 shrink-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-warm-500 shrink-0">关联：</span>
+                  <span className="text-xs text-zinc-400 shrink-0">关联：</span>
                   {currentRelations.map(rel => {
                     const otherId = rel.fromSparkId === currentSpark.id ? rel.toSparkId : rel.fromSparkId;
                     const direction = rel.fromSparkId === currentSpark.id ? '→' : '←';
                     return (
-                      <span key={rel.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-white border border-warm-200 rounded-full text-xs">
-                        <span className="text-warm-400">{RELATION_LABELS[rel.relationType] || rel.relationType}</span>
-                        <span className="text-warm-400">{direction}</span>
+                      <span key={rel.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-zinc-900 border border-zinc-700 rounded-full text-xs">
+                        <span className="text-zinc-500">{RELATION_LABELS[rel.relationType] || rel.relationType}</span>
+                        <span className="text-zinc-500">{direction}</span>
                         <button
                           onClick={() => selectSpark(otherId)}
-                          className="text-accent hover:underline font-medium"
+                          className="text-orange-500 hover:underline font-medium"
                         >
                           {getSparkTitle(otherId)}
                         </button>
                         <button
                           onClick={() => removeRelation(rel.id)}
-                          className="ml-0.5 text-warm-400 hover:text-red-500 transition-colors"
+                          className="ml-0.5 text-zinc-500 hover:text-red-400 transition-colors"
                           title="删除关联"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -127,8 +127,8 @@ export function AppLayout() {
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <p className="text-6xl mb-4">🔥</p>
-              <h2 className="text-xl font-medium text-warm-700">选择一个火花</h2>
-              <p className="text-warm-400 mt-2">或创建一个新的想法</p>
+              <h2 className="text-xl font-medium text-zinc-200">选择一个火花</h2>
+              <p className="text-zinc-500 mt-2">或创建一个新的想法</p>
             </div>
           </div>
         )}

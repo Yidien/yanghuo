@@ -48,9 +48,11 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
     try {
       const db = getDb();
       await db.insert(discussions).values(discussion);
-      set({ discussions: [discussion, ...get().discussions] });
+      set({ discussions: [discussion, ...get().discussions], currentDiscussion: discussion });
     } catch (e) {
       console.error('Failed to save discussion:', e);
+      // Still set currentDiscussion so sendMessage can proceed
+      set({ discussions: [discussion, ...get().discussions], currentDiscussion: discussion });
     }
     return discussion;
   },
@@ -154,7 +156,7 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
       try {
         const db = getDb();
         await db.update(discussions)
-          .set({ messages: JSON.stringify(finalMessages), updatedAt: now() })
+          .set({ messages: finalMessages as any, updatedAt: now() })
           .where(eq(discussions.id, currentDiscussion.id));
       } catch (e) {
         console.error('Failed to persist discussion:', e);

@@ -58,17 +58,17 @@ export function DiscussionView() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-warm-200 bg-white">
-        <h2 className="text-lg font-bold text-warm-900 tracking-tight">{currentSpark.title}</h2>
+      <div className="px-6 py-4 border-b border-zinc-700">
+        <h2 className="text-lg font-bold text-zinc-100 tracking-tight">{currentSpark.title}</h2>
         {currentDiscussion && (
-          <p className="text-sm text-warm-500 mt-0.5">{currentDiscussion.title}</p>
+          <p className="text-sm text-zinc-400 mt-0.5">{currentDiscussion.title}</p>
         )}
       </div>
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         {(!currentDiscussion || currentDiscussion.messages.length === 0) && (
-          <div className="text-center text-warm-400 py-12">
+          <div className="text-center text-zinc-500 py-12">
             <p className="text-3xl mb-2">🔥</p>
             <p>开始对话，选择深度后提问</p>
           </div>
@@ -77,8 +77,8 @@ export function DiscussionView() {
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[80%] px-4 py-3 rounded-2xl text-sm ${
               msg.role === 'user'
-                ? 'bg-warm-900 text-white'
-                : 'bg-warm-100 text-warm-900'
+                ? 'bg-orange-500/20 text-orange-100 border border-orange-500/30'
+                : 'bg-zinc-800 text-zinc-100 border border-zinc-700'
             }`}>
               <MarkdownRenderer content={msg.content} />
               {msg.depthLevel && msg.role === 'user' && (
@@ -87,10 +87,10 @@ export function DiscussionView() {
                 </div>
               )}
               {msg.sources && msg.sources.length > 0 && (
-                <div className="mt-2 pt-2 border-t border-warm-200 space-y-1">
+                <div className="mt-2 pt-2 border-t border-orange-500/20 space-y-1">
                   {msg.sources.map((s, si) => (
                     <a key={si} href={s.url} target="_blank" rel="noopener noreferrer"
-                      className="block text-xs text-blue-500 hover:underline truncate">
+                      className="block text-xs text-blue-400 hover:underline truncate">
                       {s.title}
                     </a>
                   ))}
@@ -101,9 +101,9 @@ export function DiscussionView() {
         ))}
         {streaming && streamingContent && (
           <div className="flex justify-start">
-            <div className="max-w-[80%] px-4 py-3 rounded-2xl bg-warm-100 text-warm-900 text-sm">
+            <div className="max-w-[80%] px-4 py-3 rounded-2xl bg-zinc-800 text-zinc-100 text-sm border border-zinc-700">
               <MarkdownRenderer content={streamingContent} />
-              <span className="inline-block w-2 h-4 bg-warm-500 animate-pulse ml-1" />
+              <span className="inline-block w-2 h-4 bg-zinc-500 animate-pulse ml-1" />
             </div>
           </div>
         )}
@@ -111,7 +111,7 @@ export function DiscussionView() {
       </div>
 
       {/* Input area */}
-      <div className="border-t border-warm-200 bg-white px-6 py-4">
+      <div className="border-t border-zinc-700 px-6 py-4">
         {/* Depth selector */}
         <div className="flex gap-2 mb-3">
           {DEPTH_OPTIONS.map(opt => (
@@ -120,8 +120,8 @@ export function DiscussionView() {
               onClick={() => setDepth(opt.key)}
               className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                 depth === opt.key
-                  ? 'bg-accent text-white'
-                  : 'bg-warm-100 text-warm-600 hover:bg-warm-200'
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
               }`}
             >
               {opt.label}
@@ -137,12 +137,12 @@ export function DiscussionView() {
             onKeyDown={handleKeyDown}
             placeholder="提问..."
             rows={2}
-            className="flex-1 px-4 py-2 border border-warm-300 rounded-xl resize-none text-sm focus:ring-2 focus:ring-accent/30 focus:border-accent outline-none"
+            className="bg-zinc-800 text-zinc-100 placeholder-zinc-500 border border-zinc-700 rounded-xl resize-none text-sm focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none flex-1 px-4 py-2"
           />
           <button
             onClick={handleSend}
             disabled={streaming || !input.trim()}
-            className="px-4 py-2 bg-accent text-white rounded-xl text-sm font-medium hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors self-end"
+            className="px-4 py-2 bg-orange-500 text-white rounded-xl text-sm font-medium hover:bg-orange-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors self-end"
           >
             发送
           </button>

@@ -56,7 +56,7 @@ const CREATE_TABLES = [
   )`,
 ];
 
-const CREATE_FTS = `CREATE VIRTUAL TABLE IF NOT EXISTS sparks_fts USING fts5(title, content, tags, content=sparks, content_rowid=rowid)`;
+const CREATE_FTS = `CREATE VIRTUAL TABLE IF NOT EXISTS sparks_fts USING fts5(title, tags)`;
 
 async function executeSQL(statements: string[]): Promise<void> {
   for (const stmt of statements) {
