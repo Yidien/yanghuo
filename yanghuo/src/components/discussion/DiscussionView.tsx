@@ -87,7 +87,8 @@ export function DiscussionView() {
           </div>
         )}
         {currentDiscussion?.messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+          <div key={i} className={`flex animate-message-enter ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            style={{ animationDelay: `${i * 80}ms` }}>
             <div className={`max-w-[80%] px-4 py-3 rounded-2xl text-sm ${
               msg.role === 'user'
                 ? 'bg-orange-500/20 text-orange-100 border border-orange-500/30'
@@ -144,7 +145,7 @@ export function DiscussionView() {
           </div>
         ))}
         {streaming && streamingContent && (
-          <div className="flex justify-start">
+          <div className="flex justify-start animate-message-enter">
             <div className="max-w-[80%] px-4 py-3 rounded-2xl bg-zinc-800 text-zinc-100 text-sm border border-zinc-700">
               <MarkdownRenderer content={streamingContent} />
               <span className="inline-block w-2 h-4 bg-zinc-500 animate-pulse ml-1" />

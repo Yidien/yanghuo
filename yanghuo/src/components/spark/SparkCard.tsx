@@ -82,7 +82,7 @@ export function SparkCard({ spark, onClick, onDelete, searchQuery }: SparkCardPr
       {showConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
           onClick={(e) => { e.stopPropagation(); setShowConfirm(false); }}>
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl p-6 max-w-sm w-full mx-4"
+          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl p-6 max-w-sm w-full mx-4 animate-fade-in"
             onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold text-zinc-100 mb-2">确认删除</h3>
             <p className="text-sm text-zinc-400 mb-1">

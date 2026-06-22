@@ -22,10 +22,10 @@ function App() {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center min-h-[100dvh]">
         <div className="text-center">
           <p className="text-red-500 text-lg">数据库初始化失败</p>
-          <p className="text-gray-500 text-sm mt-2">{error}</p>
+          <p className="text-zinc-500 text-sm mt-2">{error}</p>
         </div>
       </div>
     );
@@ -33,10 +33,10 @@ function App() {
 
   if (!dbReady) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center min-h-[100dvh]">
         <div className="text-center">
           <p className="text-4xl mb-2">🔥</p>
-          <p className="text-gray-500">正在初始化...</p>
+          <p className="text-zinc-500">正在初始化...</p>
         </div>
       </div>
     );

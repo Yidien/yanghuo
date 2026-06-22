@@ -67,7 +67,7 @@ export function ArchiveButton({ discussionId, messageCount }: ArchiveButtonProps
       {showPreview && result && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
           onClick={(e) => { if (e.target === e.currentTarget) setShowPreview(false); }}>
-          <div className="bg-warm-800 border border-orange-500/30 rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl"
+          <div className="bg-zinc-900 border border-orange-500/30 rounded-2xl p-6 max-w-md w-full mx-4"
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-orange-400">归档完成</h3>

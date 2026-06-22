@@ -60,7 +60,7 @@ export function RelateModal({ sparkId, onClose }: RelateModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
       <div
-        className="bg-zinc-900 rounded-xl border border-zinc-700 shadow-lg w-full max-w-md mx-4 max-h-[80vh] flex flex-col"
+        className="bg-zinc-900 rounded-xl border border-zinc-700 w-full max-w-md mx-4 max-h-[80vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

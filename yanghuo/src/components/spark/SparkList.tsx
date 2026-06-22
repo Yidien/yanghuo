@@ -60,14 +60,15 @@ export function SparkList({ onSelectSpark }: SparkListProps) {
             </p>
           </div>
         ) : (
-          filteredSparks.map(spark => (
+          filteredSparks.map((spark, i) => (
+            <div key={spark.id} style={{ animationDelay: `${i * 40}ms` }} className="animate-spark-enter">
             <SparkCard
-              key={spark.id}
               spark={spark}
               onClick={onSelectSpark}
               onDelete={deleteSpark}
               searchQuery={searchQuery}
             />
+            </div>
           ))
         )}
       </div>

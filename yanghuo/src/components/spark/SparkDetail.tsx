@@ -301,7 +301,7 @@ export function SparkDetail() {
         </div>
 
         {/* Right panel: discussion */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+    <div className="flex-1 flex flex-col overflow-hidden animate-page-enter">
           <DiscussionView />
         </div>
       </div>
