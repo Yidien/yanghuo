@@ -1,0 +1,191 @@
+import { useState, useEffect, useCallback } from 'react';
+import type { ContentCard } from '../../types';
+import { useSparkStore } from '../../stores/sparkStore';
+import { DiscussionView } from '../discussion/DiscussionView';
+import { NoteEditor } from '../notes/NoteEditor';
+import { getDb } from '../../db/client';
+import { contentCards } from '../../db/schema';
+import { eq, desc } from 'drizzle-orm';
+
+const STATUS_LABELS: Record<string, string> = {
+  ember: '余烬',
+  small_fire: '小火',
+  bonfire: '篝火',
+};
+
+const SOURCE_LABELS: Record<string, string> = {
+  web: '网页',
+  paper: '论文',
+  knowledge: '百科',
+  discussion_archive: '对话归档',
+  manual: '笔记',
+};
+
+export function SparkDetail() {
+  const { currentSpark } = useSparkStore();
+  const [noteHtml, setNoteHtml] = useState('');
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [references, setReferences] = useState<ContentCard[]>([]);
+  const [activeTab, setActiveTab] = useState<'notes' | 'references'>('notes');
+
+  const loadReferences = useCallback(async () => {
+    if (!currentSpark) return;
+    try {
+      const db = getDb();
+      const rows = await db.select()
+        .from(contentCards)
+        .where(eq(contentCards.sparkId, currentSpark.id))
+        .orderBy(desc(contentCards.createdAt));
+      setReferences(rows as ContentCard[]);
+    } catch (e) {
+      console.error('Failed to load references:', e);
+    }
+  }, [currentSpark?.id]);
+
+  useEffect(() => {
+    if (currentSpark) {
+      loadReferences();
+    }
+    setNote('');
+  }, [currentSpark?.id, loadReferences]);
+
+  if (!currentSpark) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-6xl mb-4">🔥</p>
+          <h2 className="text-xl font-medium text-zinc-200">选择一个火花</h2>
+          <p className="text-zinc-500 mt-2">或创建一个新的想法</p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleNoteSave = async () => {
+    if (!noteHtml.trim() || !currentSpark) return;
+    setNoteSaving(true);
+    try {
+      const db = getDb();
+      const now = new Date().toISOString();
+      const id = `note-${Date.now()}`;
+      const plainText = noteHtml.replace(/<[^>]+>/g, '').trim();
+      await db.insert(contentCards).values({
+        id,
+        sparkId: currentSpark.id,
+        title: plainText.slice(0, 50),
+        summary: plainText.slice(0, 150),
+        content: noteHtml,
+        sourceType: 'manual',
+        createdAt: now,
+      } as any);
+      setNoteHtml('');
+      await loadReferences();
+    } catch (e) {
+      console.error('Failed to save note:', e);
+    } finally {
+      setNoteSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Header */}
+      <div className="p-4 border-b border-zinc-700 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-semibold text-zinc-100">{currentSpark.title}</h2>
+          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+            currentSpark.type === 'knowledge' ? 'bg-blue-500/15 text-blue-400' : 'bg-purple-500/15 text-purple-400'
+          }`}>
+            {currentSpark.type === 'knowledge' ? '知识' : '创意'}
+          </span>
+          <span className="px-2 py-0.5 rounded-full text-xs text-zinc-400 bg-zinc-800">
+            {STATUS_LABELS[currentSpark.status] || currentSpark.status}
+          </span>
+        </div>
+      </div>
+
+      {/* Content area: two-column layout */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left panel: notes + references */}
+        <div className="w-96 border-r border-zinc-700 flex flex-col shrink-0">
+          {/* Tab switcher */}
+          <div className="flex border-b border-zinc-700 shrink-0">
+            <button
+              onClick={() => setActiveTab('notes')}
+              className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                activeTab === 'notes'
+                  ? 'text-orange-400 border-b-2 border-orange-500 bg-orange-500/5'
+                  : 'text-zinc-400 hover:text-zinc-300'
+              }`}
+            >
+              笔记
+            </button>
+            <button
+              onClick={() => setActiveTab('references')}
+              className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                activeTab === 'references'
+                  ? 'text-orange-400 border-b-2 border-orange-500 bg-orange-500/5'
+                  : 'text-zinc-400 hover:text-zinc-300'
+              }`}
+            >
+              参考资料 ({references.length})
+            </button>
+          </div>
+
+          {/* Tab content */}
+          <div className="flex-1 overflow-y-auto">
+            {activeTab === 'notes' ? (
+              <div className="flex-1 flex flex-col">
+                <NoteEditor
+                  content={noteHtml}
+                  onContentChange={setNoteHtml}
+                  onSave={handleNoteSave}
+                  saving={noteSaving}
+                  placeholder="在这里写笔记..."
+                />
+              </div>
+            ) : (
+              <div className="p-4 space-y-3">
+                {references.length === 0 ? (
+                  <div className="text-center text-zinc-500 py-8">
+                    <p className="text-sm">暂无参考资料</p>
+                    <p className="text-xs mt-1">对话归档后会自动出现在这里</p>
+                  </div>
+                ) : (
+                  references.map(ref => (
+                    <div key={ref.id}
+                      className="p-3 rounded-xl border border-zinc-700 bg-zinc-800/50 hover:border-orange-500/30 transition-colors">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                          ref.sourceType === 'discussion_archive' ? 'bg-orange-500/10 text-orange-400' :
+                          ref.sourceType === 'manual' ? 'bg-green-500/10 text-green-400' :
+                          ref.sourceType === 'web' ? 'bg-blue-500/10 text-blue-400' :
+                          ref.sourceType === 'paper' ? 'bg-purple-500/10 text-purple-400' :
+                          'bg-zinc-500/10 text-zinc-400'
+                        }`}>
+                          {SOURCE_LABELS[ref.sourceType] || ref.sourceType}
+                        </span>
+                        <span className="text-[10px] text-zinc-500">
+                          {new Date(ref.createdAt).toLocaleDateString('zh-CN')}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-medium text-zinc-200">{ref.title}</h4>
+                      {ref.summary && (
+                        <p className="text-xs text-zinc-400 mt-1 line-clamp-3">{ref.summary}</p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right panel: discussion */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <DiscussionView />
+        </div>
+      </div>
+    </div>
+  );
+}

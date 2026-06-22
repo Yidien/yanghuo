@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { useSparkStore } from '../../stores/sparkStore';
 import { SparkList } from '../spark/SparkList';
 import { RelateModal } from '../spark/RelateModal';
+import { SparkDetail } from '../spark/SparkDetail';
 import { SettingsPage } from '../settings/SettingsPage';
-import { DiscussionView } from '../discussion/DiscussionView';
 
 type View = 'home' | 'settings';
 
@@ -63,27 +63,6 @@ export function AppLayout() {
           </div>
         ) : currentSpark ? (
           <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Spark header with relation button */}
-            <div className="p-4 border-b border-zinc-700 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <h2 className="text-lg font-semibold text-zinc-100">{currentSpark.title}</h2>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                  currentSpark.type === 'knowledge' ? 'bg-blue-500/15 text-blue-400' : 'bg-purple-500/15 text-purple-400'
-                }`}>
-                  {currentSpark.type === 'knowledge' ? '知识' : '创意'}
-                </span>
-              </div>
-              <button
-                onClick={() => setShowRelateModal(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-zinc-300 hover:bg-zinc-800 rounded-lg transition-colors border border-zinc-700"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="12" x2="6" y2="12"/><line x1="12" y1="18" x2="12" y2="6"/>
-                </svg>
-                关联
-              </button>
-            </div>
-
             {/* Relations list */}
             {currentRelations.length > 0 && (
               <div className="px-4 py-2 border-b border-zinc-800 bg-zinc-900 shrink-0">
@@ -118,9 +97,22 @@ export function AppLayout() {
               </div>
             )}
 
-            {/* Discussion view */}
+            {/* Relate button */}
+            <div className="px-4 py-2 border-b border-zinc-700 shrink-0 flex justify-end">
+              <button
+                onClick={() => setShowRelateModal(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-zinc-300 hover:bg-zinc-800 rounded-lg transition-colors border border-zinc-700"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="12" x2="6" y2="12"/><line x1="12" y1="18" x2="12" y2="6"/>
+                </svg>
+                关联
+              </button>
+            </div>
+
+            {/* Spark detail + discussion */}
             <div className="flex-1 overflow-hidden">
-              <DiscussionView />
+              <SparkDetail />
             </div>
           </div>
         ) : (
