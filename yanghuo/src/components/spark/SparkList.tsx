@@ -7,7 +7,7 @@ interface SparkListProps {
 }
 
 export function SparkList({ onSelectSpark }: SparkListProps) {
-  const { filter, addSpark, setFilter, getFilteredSparks, searchQuery } = useSparkStore();
+  const { filter, addSpark, setFilter, getFilteredSparks, searchQuery, deleteSpark } = useSparkStore();
   const filteredSparks = getFilteredSparks();
 
   return (
@@ -65,6 +65,7 @@ export function SparkList({ onSelectSpark }: SparkListProps) {
               key={spark.id}
               spark={spark}
               onClick={onSelectSpark}
+              onDelete={deleteSpark}
               searchQuery={searchQuery}
             />
           ))

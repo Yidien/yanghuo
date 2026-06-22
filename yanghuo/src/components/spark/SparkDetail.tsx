@@ -5,8 +5,8 @@ import { useDiscussionStore } from '../../stores/discussionStore';
 import { DiscussionView } from '../discussion/DiscussionView';
 import { NoteEditor } from '../notes/NoteEditor';
 import { getDb } from '../../db/client';
-import { contentCards } from '../../db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { contentCards, sparkRelations, discussions } from '../../db/schema';
+import { eq, desc, or } from 'drizzle-orm';
 
 const STATUS_LABELS: Record<string, string> = {
   ember: '余烬',
@@ -102,6 +102,44 @@ export function SparkDetail() {
     finally { setCreatingDiscussion(false); }
   };
 
+  const handleExport = async () => {
+    if (!currentSpark) return;
+    try {
+      const db = getDb();
+      // Load relations
+      const rels = await db.select().from(sparkRelations)
+        .where(or(
+          eq(sparkRelations.fromSparkId, currentSpark.id),
+          eq(sparkRelations.toSparkId, currentSpark.id),
+        ));
+      // Load content cards
+      const cards = await db.select().from(contentCards)
+        .where(eq(contentCards.sparkId, currentSpark.id));
+      // Load discussions
+      const discs = await db.select().from(discussions)
+        .where(eq(discussions.sparkId, currentSpark.id));
+
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        spark: currentSpark,
+        relations: rels,
+        contentCards: cards,
+        discussions: discs,
+      };
+
+      const json = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `yanghuo-${currentSpark.title.replace(/[/\\?%*:|"<>]/g, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error('Export failed:', e);
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Header */}
@@ -117,6 +155,16 @@ export function SparkDetail() {
             {STATUS_LABELS[currentSpark.status] || currentSpark.status}
           </span>
         </div>
+        <button
+          onClick={handleExport}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-zinc-300 hover:bg-zinc-800 rounded-lg transition-colors border border-zinc-700"
+          title="导出火花数据"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          导出
+        </button>
       </div>
 
       {/* Content area: two-column layout */}
