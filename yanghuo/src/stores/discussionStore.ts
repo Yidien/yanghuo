@@ -3,7 +3,8 @@ import type { Discussion, ChatMessage, DepthLevel, SearchResult, ArchiveResult }
 import { getDb, generateId, now } from '../db/client';
 import { discussions } from '../db/schema';
 import { eq } from 'drizzle-orm';
-import { streamChat, searchWeb } from '../services/llm';
+import { streamChat } from '../services/llm';
+import { orchestrateSearch } from '../services/search/orchestrator';
 import { buildFullLocalContext } from '../services/localContext';
 import { useSettingsStore } from './settingsStore';
 import { useSparkStore } from './sparkStore';
@@ -109,17 +110,12 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
     });
 
     try {
-      // Search if API key available
+      // Orchestrate multi-source search (Phase 3)
       let searchResults: SearchResult[] = [];
-      if (settings.tavilyApiKey) {
-        try {
-          searchResults = await searchWeb(message, 'tavily', settings.tavilyApiKey);
-        } catch { /* search failure non-blocking */ }
-      } else if (settings.braveApiKey) {
-        try {
-          searchResults = await searchWeb(message, 'brave', settings.braveApiKey);
-        } catch { /* search failure non-blocking */ }
-      }
+      try {
+        const { allResults } = await orchestrateSearch(message, depthLevel);
+        searchResults = allResults;
+      } catch { /* search failure non-blocking */ }
 
       // Build context
       const contextParts: string[] = [];

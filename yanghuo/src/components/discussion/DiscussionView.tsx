@@ -109,8 +109,22 @@ export function DiscussionView() {
                 <div className="mt-2 pt-2 border-t border-orange-500/20 space-y-1">
                   {msg.sources.map((s, si) => (
                     <a key={si} href={s.url} target="_blank" rel="noopener noreferrer"
-                      className="block text-xs text-blue-400 hover:underline truncate">
-                      {s.title}
+                      className="flex items-center gap-1.5 text-xs text-blue-400 hover:underline truncate">
+                      <span className={`px-1 py-0.5 rounded text-[10px] font-medium shrink-0 ${
+                        s.source === 'web' ? 'bg-blue-500/10 text-blue-400' :
+                        s.source === 'paper' ? 'bg-purple-500/10 text-purple-400' :
+                        s.source === 'knowledge' ? 'bg-green-500/10 text-green-400' :
+                        s.source === 'community' ? 'bg-amber-500/10 text-amber-400' :
+                        s.source === 'code' ? 'bg-zinc-500/10 text-zinc-400' :
+                        'bg-orange-500/10 text-orange-400'
+                      }`}>{
+                        s.source === 'web' ? '网页' :
+                        s.source === 'paper' ? '论文' :
+                        s.source === 'knowledge' ? '百科' :
+                        s.source === 'community' ? '社区' :
+                        s.source === 'code' ? '代码' : '计算'
+                      }</span>
+                      <span className="truncate">{s.title}</span>
                     </a>
                   ))}
                 </div>

@@ -63,7 +63,7 @@ export interface SearchResult {
   title: string;
   url: string;
   snippet: string;
-  source: 'web' | 'paper' | 'knowledge';
+  source: 'web' | 'paper' | 'knowledge' | 'community' | 'code' | 'compute';
 }
 
 export interface ArchiveResult {
