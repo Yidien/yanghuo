@@ -3,6 +3,7 @@ import type { DepthLevel } from '../../types';
 import { useDiscussionStore } from '../../stores/discussionStore';
 import { useSparkStore } from '../../stores/sparkStore';
 import { MarkdownRenderer } from '../shared/MarkdownRenderer';
+import { ArchiveButton } from './ArchiveButton';
 
 const DEPTH_OPTIONS: { key: DepthLevel; label: string }[] = [
   { key: 'eli5', label: '小白' },
@@ -61,10 +62,20 @@ export function DiscussionView() {
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="px-6 py-4 border-b border-zinc-700">
-        <h2 className="text-lg font-bold text-zinc-100 tracking-tight">{currentSpark.title}</h2>
-        {currentDiscussion && (
-          <p className="text-sm text-zinc-400 mt-0.5">{currentDiscussion.title}</p>
-        )}
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-zinc-100 tracking-tight">{currentSpark.title}</h2>
+            {currentDiscussion && (
+              <p className="text-sm text-zinc-400 mt-0.5">{currentDiscussion.title}</p>
+            )}
+          </div>
+          {currentDiscussion && (
+            <ArchiveButton
+              discussionId={currentDiscussion.id}
+              messageCount={currentDiscussion.messages.length}
+            />
+          )}
+        </div>
       </div>
 
       {/* Messages */}

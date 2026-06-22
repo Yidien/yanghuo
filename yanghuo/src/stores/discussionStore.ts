@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { streamChat } from '../services/llm';
 import { orchestrateSearch } from '../services/search/orchestrator';
 import { buildFullLocalContext } from '../services/localContext';
+import { archiveDiscussionMessages } from '../services/archive';
 import { useSettingsStore } from './settingsStore';
 import { useSparkStore } from './sparkStore';
 
@@ -19,7 +20,7 @@ interface DiscussionState {
   createDiscussion: (sparkId: string, title: string) => Promise<Discussion>;
   selectDiscussion: (id: string) => void;
   sendMessage: (message: string, depthLevel: DepthLevel) => Promise<void>;
-  archiveDiscussion: (id: string) => Promise<ArchiveResult | null>;
+  archiveDiscussion: (id: string, roundCount?: number) => Promise<ArchiveResult | null>;
   setLocalContextEnabled: (enabled: boolean) => void;
 }
 
@@ -198,9 +199,42 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
     }
   },
 
-  archiveDiscussion: async (id) => {
-    // Archive: extract core content via LLM
-    // Will be implemented in Phase 4
+  archiveDiscussion: async (id, roundCount?: number) => {
+    const discussion = get().discussions.find(d => d.id === id);
+    if (!discussion || discussion.messages.length === 0) return null;
+
+    try {
+      const result = await archiveDiscussionMessages(
+        discussion.sparkId,
+        discussion.messages,
+        roundCount,
+      );
+
+      if (result) {
+        // Mark discussion as archived in DB
+        try {
+          const db = getDb();
+          await db.update(discussions)
+            .set({ archived: true, updatedAt: now() })
+            .where(eq(discussions.id, id));
+        } catch (e) {
+          console.error('Failed to mark discussion archived:', e);
+        }
+
+        // Update local state
+        set({
+          discussions: get().discussions.map(d =>
+            d.id === id ? { ...d, archived: true } : d,
+          ),
+        });
+
+        return result;
+      }
+    } catch (e) {
+      console.error('Archive failed:', e);
+      throw e;
+    }
+
     return null;
   },
 
