@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import type { Spark, RelationType } from '../../types';
+import type { RelationType } from '../../types';
 import { useSparkStore } from '../../stores/sparkStore';
 
 const KNOWLEDGE_RELATIONS: { value: RelationType; label: string; description: string }[] = [

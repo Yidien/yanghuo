@@ -49,7 +49,7 @@ interface MarkdownRendererProps {
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   const components = useMemo(() => ({
-    code({ className, children, ...props }: any) {
+    code({ className, children }: any) {
       const match = /language-(\w+)/.exec(className || '');
       const code = String(children).replace(/\n$/, '');
 

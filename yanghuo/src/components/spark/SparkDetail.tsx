@@ -5,7 +5,7 @@ import { useDiscussionStore } from '../../stores/discussionStore';
 import { DiscussionView } from '../discussion/DiscussionView';
 import { NoteEditor } from '../notes/NoteEditor';
 import { getDb } from '../../db/client';
-import { contentCards, sparkRelations, discussions } from '../../db/schema';
+import { contentCards, sparkRelations } from '../../db/schema';
 import { eq, desc, or } from 'drizzle-orm';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -49,11 +49,13 @@ export function SparkDetail() {
   }, [currentSpark?.id]);
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- loaders are async, setState happens after await */
     if (currentSpark) {
       loadReferences();
       loadDiscussions(currentSpark.id);
     }
     setNoteHtml('');
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [currentSpark?.id, loadReferences, loadDiscussions]);
 
   if (!currentSpark) {

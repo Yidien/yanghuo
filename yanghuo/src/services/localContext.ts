@@ -1,6 +1,6 @@
 import { CapacitorSQLite } from '@capacitor-community/sqlite';
 import { useSparkStore } from '../stores/sparkStore';
-import type { Spark, SparkRelation, ContentCard } from '../types';
+import type { Spark, ContentCard } from '../types';
 
 export interface LocalContextResult {
   context: string;

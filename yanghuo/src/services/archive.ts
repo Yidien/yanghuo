@@ -186,7 +186,7 @@ export async function archiveDiscussionMessages(
     await db.insert(contentCards).values(card as any);
   } catch (e) {
     console.error('Failed to save archive content card:', e);
-    throw new Error('归档保存失败');
+    throw new Error('归档保存失败', { cause: e });
   }
 
   return {

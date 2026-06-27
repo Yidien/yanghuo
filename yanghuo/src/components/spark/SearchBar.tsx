@@ -1,14 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useSparkStore } from '../../stores/sparkStore';
 
 export function SearchBar() {
-  const { searchQuery, setSearchQuery, searchSparks, clearSearch } = useSparkStore();
+  const { searchQuery, searchSparks, clearSearch } = useSparkStore();
   const [localQuery, setLocalQuery] = useState(searchQuery);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
-
-  useEffect(() => {
-    setLocalQuery(searchQuery);
-  }, [searchQuery]);
 
   const handleChange = (value: string) => {
     setLocalQuery(value);

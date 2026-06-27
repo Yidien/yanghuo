@@ -17,7 +17,7 @@ const RELATION_LABELS: Record<string, string> = {
 };
 
 export function AppLayout() {
-  const { currentSpark, selectSpark, loadSparks, loadRelations, relations, getRelationsForSpark, removeRelation, sparks } = useSparkStore();
+  const { currentSpark, selectSpark, loadSparks, loadRelations, getRelationsForSpark, removeRelation, sparks } = useSparkStore();
   const [view, setView] = useState<View>('home');
   const [showRelateModal, setShowRelateModal] = useState(false);
 

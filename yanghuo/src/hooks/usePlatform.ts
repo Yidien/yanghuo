@@ -4,31 +4,27 @@ import { Capacitor } from '@capacitor/core';
 export type Platform = 'web' | 'android' | 'ios';
 export type FormFactor = 'mobile' | 'tablet' | 'desktop';
 
+function detectPlatform(): Platform {
+  if (Capacitor.isNativePlatform()) {
+    return Capacitor.getPlatform() as Platform;
+  }
+  return 'web';
+}
+
+function detectFormFactor(): FormFactor {
+  const width = window.innerWidth;
+  if (width < 640) return 'mobile';
+  if (width < 1024) return 'tablet';
+  return 'desktop';
+}
+
 export function usePlatform() {
-  const [platform, setPlatform] = useState<Platform>('web');
-  const [formFactor, setFormFactor] = useState<FormFactor>('desktop');
-  const [isNative, setIsNative] = useState(false);
+  const [platform] = useState<Platform>(detectPlatform);
+  const [formFactor, setFormFactor] = useState<FormFactor>(detectFormFactor);
+  const [isNative] = useState(() => Capacitor.isNativePlatform());
 
   useEffect(() => {
-    // Detect platform
-    if (Capacitor.isNativePlatform()) {
-      setIsNative(true);
-      const platformStr = Capacitor.getPlatform();
-      setPlatform(platformStr as Platform);
-    } else {
-      setIsNative(false);
-      setPlatform('web');
-    }
-
-    // Detect form factor
-    const updateFormFactor = () => {
-      const width = window.innerWidth;
-      if (width < 640) setFormFactor('mobile');
-      else if (width < 1024) setFormFactor('tablet');
-      else setFormFactor('desktop');
-    };
-
-    updateFormFactor();
+    const updateFormFactor = () => setFormFactor(detectFormFactor());
     window.addEventListener('resize', updateFormFactor);
     return () => window.removeEventListener('resize', updateFormFactor);
   }, []);

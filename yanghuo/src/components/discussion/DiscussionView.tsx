@@ -44,9 +44,8 @@ export function DiscussionView() {
     const msg = input.trim();
     setInput('');
 
-    let disc = currentDiscussion;
-    if (!disc) {
-      disc = await createDiscussion(currentSpark.id, msg.slice(0, 50));
+    if (!currentDiscussion) {
+      await createDiscussion(currentSpark.id, msg.slice(0, 50));
     }
     await sendMessage(msg, depth);
   };

@@ -15,9 +15,6 @@ import { searchReddit } from './reddit';
 import { searchGitHub } from './github';
 import { searchWolframAlpha } from './wolframAlpha';
 
-type SearchFn = (query: string) => Promise<SearchResult[]>;
-type KeyedSearchFn = (query: string, apiKey: string) => Promise<SearchResult[]>;
-
 interface TimedResult {
   results: SearchResult[];
   source: string;
@@ -35,7 +32,7 @@ async function runWithTimeout(fn: () => Promise<SearchResult[]>, source: string)
       ),
     ]);
     return { results: result, source, ok: true };
-  } catch (e) {
+  } catch {
     return { results: [], source, ok: false };
   }
 }

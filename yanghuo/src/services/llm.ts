@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import type { ChatMessage, DepthLevel, SearchResult } from '../types';
+import type { DepthLevel, SearchResult } from '../types';
 
 const isNative = Capacitor.isNativePlatform();
 
@@ -29,7 +29,7 @@ const DEPTH_PROMPTS: Record<DepthLevel, string> = {
 };
 
 export async function streamChat(options: StreamChatOptions): Promise<string> {
-  const { provider, apiKey, messages, depthLevel, onChunk, onSources, signal } = options;
+  const { provider, apiKey, messages, depthLevel, onChunk, signal } = options;
 
   const endpoint = PROVIDER_ENDPOINTS[provider] || PROVIDER_ENDPOINTS.deepseek;
   const systemPrompt = DEPTH_PROMPTS[depthLevel];
