@@ -372,12 +372,27 @@ export function SparkDetail() {
                 </div>
                 <h3 className="text-base font-semibold text-zinc-100">{selectedRef.title}</h3>
               </div>
-              <button
-                onClick={() => setSelectedRef(null)}
-                className="text-zinc-500 hover:text-zinc-300 text-xl leading-none shrink-0"
-              >
-                &times;
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={async () => {
+                    if (!currentSpark) return;
+                    if (!confirm('确定删除这条参考资料吗？')) return;
+                    await useSparkStore.getState().deleteContentCard(selectedRef.id, currentSpark.id);
+                    setSelectedRef(null);
+                    await loadReferences();
+                  }}
+                  className="px-2.5 py-1 text-xs font-medium text-red-400 border border-red-500/30 rounded-lg hover:bg-red-500/10 transition-colors"
+                  title="删除参考资料"
+                >
+                  删除
+                </button>
+                <button
+                  onClick={() => setSelectedRef(null)}
+                  className="text-zinc-500 hover:text-zinc-300 text-xl leading-none"
+                >
+                  &times;
+                </button>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {selectedRef.summary && (

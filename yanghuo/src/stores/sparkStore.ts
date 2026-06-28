@@ -43,6 +43,7 @@ interface SparkState {
 
   // Content cards accessor
   loadContentCards: (sparkId: string) => Promise<ContentCard[]>;
+  deleteContentCard: (cardId: string, sparkId: string) => Promise<void>;
 }
 
 function rowToSpark(row: any): Spark {
@@ -470,6 +471,16 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     } catch (e) {
       console.error('loadContentCards failed:', e);
       return [];
+    }
+  },
+
+  deleteContentCard: async (cardId, sparkId) => {
+    try {
+      await executeSQL('DELETE FROM content_cards WHERE id = ?', [cardId]);
+      // Recompute spark status (deletion may demote)
+      await get().updateSparkStatus(sparkId, true);
+    } catch (e) {
+      console.error('deleteContentCard failed:', e);
     }
   },
 }));
