@@ -32,6 +32,9 @@ interface SparkState {
   setSearchQuery: (query: string) => void;
   searchSparks: (query: string) => Promise<void>;
   clearSearch: () => void;
+
+  // Import (upsert sparks + relations by id)
+  importSparks: (sparksToImport: Spark[], relationsToImport: SparkRelation[]) => Promise<{ sparksCount: number; relationsCount: number }>;
 }
 
 async function syncSparkFTS(spark: { id: string; title: string; tags: string[] }, action: 'insert' | 'delete') {
@@ -293,5 +296,52 @@ export const useSparkStore = create<SparkState>((set, get) => ({
 
   clearSearch: () => {
     set({ searchQuery: '', searchResults: [] });
+  },
+
+  importSparks: async (sparksToImport, relationsToImport) => {
+    const db = getDb();
+    let sparksCount = 0;
+    let relationsCount = 0;
+
+    for (const spark of sparksToImport) {
+      try {
+        await db.insert(sparks).values(spark).onConflictDoUpdate({
+          target: sparks.id,
+          set: {
+            title: spark.title,
+            type: spark.type,
+            status: spark.status,
+            tags: spark.tags,
+            related: spark.related,
+            updatedAt: now(),
+          },
+        });
+        sparksCount++;
+        syncSparkFTS(spark, 'delete');
+        syncSparkFTS(spark, 'insert');
+      } catch (e) {
+        console.error('Failed to import spark:', e);
+      }
+    }
+
+    for (const rel of relationsToImport) {
+      try {
+        await db.insert(sparkRelations).values(rel).onConflictDoUpdate({
+          target: sparkRelations.id,
+          set: {
+            fromSparkId: rel.fromSparkId,
+            toSparkId: rel.toSparkId,
+            relationType: rel.relationType,
+          },
+        });
+        relationsCount++;
+      } catch (e) {
+        console.error('Failed to import relation:', e);
+      }
+    }
+
+    await get().loadSparks();
+    await get().loadRelations();
+    return { sparksCount, relationsCount };
   },
 }));

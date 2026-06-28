@@ -1,7 +1,7 @@
 import { useMemo, useCallback, useState, useRef, useEffect } from 'react';
 import Graph from 'react-force-graph-2d';
 import { useSparkStore } from '../../stores/sparkStore';
-import type { SparkStatus, SparkType } from '../../types';
+import type { Spark, SparkRelation, SparkStatus, SparkType } from '../../types';
 
 interface GraphNode {
   id: string;
@@ -63,11 +63,82 @@ interface GraphViewProps {
 }
 
 export function GraphView({ onSelectSpark, onDeleteSpark, onRelateSpark, currentSparkId }: GraphViewProps) {
-  const { sparks, relations, selectSpark } = useSparkStore();
+  const { sparks, relations, selectSpark, importSparks } = useSparkStore();
   const [filterType, setFilterType] = useState<SparkType | undefined>(undefined);
   const [filterStatus, setFilterStatus] = useState<SparkStatus | undefined>(undefined);
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const graphRef = useRef<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2500);
+  }, []);
+
+  const handleExportPng = useCallback(() => {
+    const canvas = graphRef.current?.canvas as HTMLCanvasElement | undefined;
+    if (!canvas) {
+      showToast('导出失败：图谱未就绪');
+      return;
+    }
+    try {
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `yanghuo-graph-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      showToast('PNG 已导出');
+    } catch (e) {
+      console.error('PNG export failed:', e);
+      showToast('导出失败');
+    }
+  }, [showToast]);
+
+  const handleExportJson = useCallback(() => {
+    const exportData = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      sparks,
+      relations,
+    };
+    const json = JSON.stringify(exportData, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `yanghuo-graph-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`已导出 ${sparks.length} 个火花 · ${relations.length} 个关联`);
+  }, [sparks, relations, showToast]);
+
+  const handleImportClick = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleImportFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const importedSparks: Spark[] = Array.isArray(data.sparks) ? data.sparks : [];
+      const importedRelations: SparkRelation[] = Array.isArray(data.relations) ? data.relations : [];
+      if (importedSparks.length === 0) {
+        showToast('文件中没有火花数据');
+        return;
+      }
+      const result = await importSparks(importedSparks, importedRelations);
+      showToast(`已导入 ${result.sparksCount} 个火花 · ${result.relationsCount} 个关联`);
+    } catch (err) {
+      console.error('Import failed:', err);
+      showToast('导入失败：文件格式错误');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }, [importSparks, showToast]);
 
   const graphData = useMemo(() => {
     let filteredSparks = sparks;
@@ -187,6 +258,7 @@ export function GraphView({ onSelectSpark, onDeleteSpark, onRelateSpark, current
       onContextMenu={(e) => e.preventDefault()}
     >
       <Graph
+        ref={graphRef}
         graphData={graphData}
         backgroundColor="#09090b"
         nodeRelSize={6}
@@ -247,6 +319,33 @@ export function GraphView({ onSelectSpark, onDeleteSpark, onRelateSpark, current
           <p>点击节点查看详情</p>
           <p>右键节点更多操作</p>
         </div>
+        <div className="pt-2 border-t border-zinc-800 grid grid-cols-2 gap-1">
+          <button
+            onClick={handleExportPng}
+            className="px-2 py-1 rounded text-[11px] font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition-colors"
+          >
+            导出 PNG
+          </button>
+          <button
+            onClick={handleExportJson}
+            className="px-2 py-1 rounded text-[11px] font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition-colors"
+          >
+            导出 JSON
+          </button>
+          <button
+            onClick={handleImportClick}
+            className="col-span-2 px-2 py-1 rounded text-[11px] font-medium bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25 transition-colors"
+          >
+            导入 JSON
+          </button>
+        </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          onChange={handleImportFile}
+          className="hidden"
+        />
       </div>
 
       {/* Context menu */}
@@ -275,6 +374,13 @@ export function GraphView({ onSelectSpark, onDeleteSpark, onRelateSpark, current
           >
             删除
           </button>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-100 shadow-lg z-20 animate-fade-in">
+          {toast}
         </div>
       )}
     </div>
