@@ -1,7 +1,4 @@
-import { Capacitor } from '@capacitor/core';
 import type { DepthLevel, SearchResult, SparkType } from '../types';
-
-const isNative = Capacitor.isNativePlatform();
 
 // LLM Provider endpoints
 const PROVIDER_ENDPOINTS: Record<string, string> = {
@@ -48,41 +45,19 @@ export async function streamChat(options: StreamChatOptions): Promise<string> {
     ...messages,
   ];
 
-  let response: Response;
-
-  if (isNative) {
-    // On native platforms, use Capacitor HTTP for the initial request
-    // then fall back to fetch for streaming (Capacitor HTTP plugin doesn't support streaming well)
-    // For now, use fetch directly - Capacitor handles CORS on native
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: provider === 'deepseek' ? 'deepseek-chat' : provider === 'openai' ? 'gpt-4o-mini' : 'deepseek-chat',
-        messages: fullMessages,
-        stream: true,
-      }),
-      signal,
-    });
-  } else {
-    // Web: direct fetch (CORS handled by API provider or proxy)
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: provider === 'deepseek' ? 'deepseek-chat' : provider === 'openai' ? 'gpt-4o-mini' : 'deepseek-chat',
-        messages: fullMessages,
-        stream: true,
-      }),
-      signal,
-    });
-  }
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: provider === 'deepseek' ? 'deepseek-chat' : provider === 'openai' ? 'gpt-4o-mini' : 'deepseek-chat',
+      messages: fullMessages,
+      stream: true,
+    }),
+    signal,
+  });
 
   if (!response.ok) {
     const errorText = await response.text();

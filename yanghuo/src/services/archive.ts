@@ -1,6 +1,5 @@
 import type { ChatMessage, ArchiveResult } from '../types';
-import { getDb, generateId, now } from '../db/client';
-import { contentCards } from '../db/schema';
+import { executeSQL, generateId, now } from '../db/client';
 import { useSettingsStore } from '../stores/settingsStore';
 
 const ARCHIVE_PROMPT = `你是一个知识提炼助手。请从以下对话记录中提取核心知识点。
@@ -182,8 +181,10 @@ export async function archiveDiscussionMessages(
   };
 
   try {
-    const db = getDb();
-    await db.insert(contentCards).values(card as any);
+    await executeSQL(
+      'INSERT INTO content_cards (id, spark_id, title, summary, content, source_type, source_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [card.id, card.sparkId, card.title, card.summary, card.content, card.sourceType, card.sourceUrl, card.createdAt]
+    );
   } catch (e) {
     console.error('Failed to save archive content card:', e);
     throw new Error('归档保存失败', { cause: e });

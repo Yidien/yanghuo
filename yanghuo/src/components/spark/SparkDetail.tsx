@@ -4,9 +4,7 @@ import { useSparkStore } from '../../stores/sparkStore';
 import { useDiscussionStore } from '../../stores/discussionStore';
 import { DiscussionView } from '../discussion/DiscussionView';
 import { NoteEditor } from '../notes/NoteEditor';
-import { getDb } from '../../db/client';
-import { contentCards, sparkRelations } from '../../db/schema';
-import { eq, desc, or } from 'drizzle-orm';
+import { executeSQL, querySQL, generateId, now } from '../../db/client';
 
 const STATUS_LABELS: Record<string, string> = {
   ember: '余烬',
@@ -42,12 +40,21 @@ export function SparkDetail() {
   const loadReferences = useCallback(async () => {
     if (!currentSpark) return;
     try {
-      const db = getDb();
-      const rows = await db.select()
-        .from(contentCards)
-        .where(eq(contentCards.sparkId, currentSpark.id))
-        .orderBy(desc(contentCards.createdAt));
-      setReferences(rows as ContentCard[]);
+      const rows = await querySQL<any>(
+        'SELECT * FROM content_cards WHERE spark_id = ? ORDER BY created_at DESC',
+        [currentSpark.id]
+      );
+      setReferences(rows.map(row => ({
+        id: row.id,
+        sparkId: row.spark_id,
+        title: row.title,
+        summary: row.summary || '',
+        content: row.content,
+        sourceType: row.source_type,
+        sourceUrl: row.source_url,
+        depthLevel: row.depth_level || undefined,
+        createdAt: row.created_at,
+      })) as ContentCard[]);
     } catch (e) {
       console.error('Failed to load references:', e);
     }
@@ -87,22 +94,14 @@ export function SparkDetail() {
     if (!noteHtml.trim() || !currentSpark) return;
     setNoteSaving(true);
     try {
-      const db = getDb();
-      const now = new Date().toISOString();
       const id = `note-${Date.now()}`;
       const plainText = noteHtml.replace(/<[^>]+>/g, '').trim();
-      await db.insert(contentCards).values({
-        id,
-        sparkId: currentSpark.id,
-        title: plainText.slice(0, 50),
-        summary: plainText.slice(0, 150),
-        content: noteHtml,
-        sourceType: 'manual',
-        createdAt: now,
-      } as any);
+      await executeSQL(
+        'INSERT INTO content_cards (id, spark_id, title, summary, content, source_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, currentSpark.id, plainText.slice(0, 50), plainText.slice(0, 150), noteHtml, 'manual', now()]
+      );
       setNoteHtml('');
       await loadReferences();
-      // Trigger status promotion
       useSparkStore.getState().updateSparkStatus(currentSpark.id);
     } catch (e) {
       console.error('Failed to save note:', e);
@@ -122,19 +121,21 @@ export function SparkDetail() {
   const handleExport = async () => {
     if (!currentSpark) return;
     try {
-      const db = getDb();
       // Load relations
-      const rels = await db.select().from(sparkRelations)
-        .where(or(
-          eq(sparkRelations.fromSparkId, currentSpark.id),
-          eq(sparkRelations.toSparkId, currentSpark.id),
-        ));
+      const rels = await querySQL<any>(
+        'SELECT * FROM spark_relations WHERE from_spark_id = ? OR to_spark_id = ?',
+        [currentSpark.id, currentSpark.id]
+      );
       // Load content cards
-      const cards = await db.select().from(contentCards)
-        .where(eq(contentCards.sparkId, currentSpark.id));
+      const cards = await querySQL<any>(
+        'SELECT * FROM content_cards WHERE spark_id = ?',
+        [currentSpark.id]
+      );
       // Load discussions
-      const discs = await db.select().from(discussions)
-        .where(eq(discussions.sparkId, currentSpark.id));
+      const discs = await querySQL<any>(
+        'SELECT * FROM discussions WHERE spark_id = ?',
+        [currentSpark.id]
+      );
 
       const exportData = {
         exportedAt: new Date().toISOString(),

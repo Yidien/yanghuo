@@ -1,15 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { detectRuntime, type Runtime } from '../services/platform';
 
-export type Platform = 'web' | 'android' | 'ios';
 export type FormFactor = 'mobile' | 'tablet' | 'desktop';
-
-function detectPlatform(): Platform {
-  if (Capacitor.isNativePlatform()) {
-    return Capacitor.getPlatform() as Platform;
-  }
-  return 'web';
-}
 
 function detectFormFactor(): FormFactor {
   const width = window.innerWidth;
@@ -19,20 +11,23 @@ function detectFormFactor(): FormFactor {
 }
 
 export function usePlatform() {
-  const [platform] = useState<Platform>(detectPlatform);
-  const [formFactor, setFormFactor] = useState<FormFactor>(detectFormFactor);
-  const [isNative] = useState(() => Capacitor.isNativePlatform());
+  const [runtime, setRuntime] = useState<Runtime>('web');
+  const [formFactor, setFormFactor] = useState<FormFactor>('desktop');
 
   useEffect(() => {
-    const updateFormFactor = () => setFormFactor(detectFormFactor());
-    window.addEventListener('resize', updateFormFactor);
-    return () => window.removeEventListener('resize', updateFormFactor);
+    detectRuntime().then(setRuntime);
+    setFormFactor(detectFormFactor());
+    const handler = () => setFormFactor(detectFormFactor());
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
   }, []);
 
   return {
-    platform,
+    runtime,
+    platform: runtime,
+    isTauri: runtime === 'tauri',
+    isWeb: runtime === 'web',
     formFactor,
-    isNative,
     isMobile: formFactor === 'mobile',
     isTablet: formFactor === 'tablet',
     isDesktop: formFactor === 'desktop',

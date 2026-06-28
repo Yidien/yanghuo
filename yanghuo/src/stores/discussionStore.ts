@@ -1,8 +1,6 @@
 import { create } from 'zustand';
 import type { Discussion, ChatMessage, DepthLevel, SearchResult, ArchiveResult } from '../types';
-import { getDb, generateId, now } from '../db/client';
-import { discussions } from '../db/schema';
-import { eq } from 'drizzle-orm';
+import { executeSQL, querySQL, generateId, now } from '../db/client';
 import { streamChat } from '../services/llm';
 import { orchestrateSearch } from '../services/search/orchestrator';
 import { buildFullLocalContext } from '../services/localContext';
@@ -49,13 +47,21 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
 
   loadDiscussions: async (sparkId) => {
     try {
-      const db = getDb();
-      const rows = await db.select().from(discussions)
-        .where(eq(discussions.sparkId, sparkId));
-      // Clear currentDiscussion if it doesn't belong to this spark (隔离不同火花的对话)
+      const rows = await querySQL<any>(
+        'SELECT * FROM discussions WHERE spark_id = ? ORDER BY updated_at DESC',
+        [sparkId]
+      );
       const currentBelongsToSpark = get().currentDiscussion?.sparkId === sparkId;
       set({
-        discussions: rows as Discussion[],
+        discussions: rows.map(row => ({
+          id: row.id,
+          sparkId: row.spark_id,
+          title: row.title,
+          messages: JSON.parse(row.messages || '[]'),
+          archived: Boolean(row.archived),
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })) as Discussion[],
         currentDiscussion: currentBelongsToSpark ? get().currentDiscussion : null,
       });
     } catch (e) {
@@ -74,12 +80,13 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
       updatedAt: now(),
     };
     try {
-      const db = getDb();
-      await db.insert(discussions).values(discussion);
+      await executeSQL(
+        'INSERT INTO discussions (id, spark_id, title, messages, archived, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [discussion.id, discussion.sparkId, discussion.title, '[]', 0, discussion.createdAt, discussion.updatedAt]
+      );
       set({ discussions: [discussion, ...get().discussions], currentDiscussion: discussion });
     } catch (e) {
       console.error('Failed to save discussion:', e);
-      // Still set currentDiscussion so sendMessage can proceed
       set({ discussions: [discussion, ...get().discussions], currentDiscussion: discussion });
     }
     return discussion;
@@ -202,10 +209,10 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
 
       // Persist
       try {
-        const db = getDb();
-        await db.update(discussions)
-          .set({ messages: finalMessages as any, updatedAt: now() })
-          .where(eq(discussions.id, currentDiscussion.id));
+        await executeSQL(
+          'UPDATE discussions SET messages = ?, updated_at = ? WHERE id = ?',
+          [JSON.stringify(finalMessages), now(), currentDiscussion.id]
+        );
       } catch (e) {
         console.error('Failed to persist discussion:', e);
       }
@@ -273,10 +280,10 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
       if (result) {
         // Mark discussion as archived in DB
         try {
-          const db = getDb();
-          await db.update(discussions)
-            .set({ archived: true, updatedAt: now() })
-            .where(eq(discussions.id, id));
+          await executeSQL(
+            'UPDATE discussions SET archived = ?, updated_at = ? WHERE id = ?',
+            [1, now(), id]
+          );
         } catch (e) {
           console.error('Failed to mark discussion archived:', e);
         }

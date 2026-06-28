@@ -1,5 +1,5 @@
-import { CapacitorSQLite } from '@capacitor-community/sqlite';
 import { useSparkStore } from '../stores/sparkStore';
+import { querySQL } from '../db/client';
 import type { Spark, ContentCard } from '../types';
 
 export interface LocalContextResult {
@@ -14,37 +14,31 @@ async function searchSparksFTS(query: string): Promise<Spark[]> {
     if (words.length === 0) return [];
 
     const ftsQuery = words.map(w => `"${w.replace(/"/g, '""')}"*`).join(' ');
-    const result = await CapacitorSQLite.query({
-      database: 'yanghuo',
-      statement: `
-        SELECT s.* FROM sparks s
-        INNER JOIN sparks_fts fts ON s.rowid = fts.rowid
-        WHERE sparks_fts MATCH ?
-        ORDER BY rank
-        LIMIT 10
-      `,
-      values: [ftsQuery],
-    });
-
-    if (result.values && result.values.length > 0) {
-      return result.values.map((row: any) => ({
-        id: row.id,
-        title: row.title,
-        type: row.type,
-        status: row.status,
-        tags: JSON.parse(row.tags || '[]'),
-        related: JSON.parse(row.related || '[]'),
-        embedding: JSON.parse(row.embedding || '[]'),
-        embeddingProvider: row.embedding_provider || undefined,
-        deletedAt: row.deleted_at || undefined,
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      }));
-    }
+    const rows = await querySQL<any>(
+      `SELECT s.* FROM sparks s
+       INNER JOIN sparks_fts fts ON s.rowid = fts.rowid
+       WHERE sparks_fts MATCH ?
+       ORDER BY rank
+       LIMIT 10`,
+      [ftsQuery]
+    );
+    return rows.map(row => ({
+      id: row.id,
+      title: row.title,
+      type: row.type,
+      status: row.status,
+      tags: JSON.parse(row.tags || '[]'),
+      related: JSON.parse(row.related || '[]'),
+      embedding: JSON.parse(row.embedding || '[]'),
+      embeddingProvider: row.embedding_provider || undefined,
+      deletedAt: row.deleted_at || undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }));
   } catch (e) {
     console.warn('FTS5 search failed, falling back to local filter:', e);
+    return [];
   }
-  return [];
 }
 
 function localFilterSearch(query: string, sparks: Spark[]): Spark[] {
@@ -59,34 +53,25 @@ async function getContentCardsForSparks(sparkIds: string[]): Promise<ContentCard
   if (sparkIds.length === 0) return [];
   try {
     const placeholders = sparkIds.map(() => '?').join(',');
-    const result = await CapacitorSQLite.query({
-      database: 'yanghuo',
-      statement: `
-        SELECT * FROM content_cards
-        WHERE spark_id IN (${placeholders})
-        ORDER BY created_at DESC
-        LIMIT 20
-      `,
-      values: sparkIds,
-    });
-
-    if (result.values && result.values.length > 0) {
-      return result.values.map((row: any) => ({
-        id: row.id,
-        sparkId: row.spark_id,
-        title: row.title,
-        summary: row.summary || '',
-        content: row.content,
-        sourceType: row.source_type,
-        sourceUrl: row.source_url,
-        depthLevel: row.depth_level,
-        createdAt: row.created_at,
-      }));
-    }
+    const rows = await querySQL<any>(
+      `SELECT * FROM content_cards WHERE spark_id IN (${placeholders}) ORDER BY created_at DESC LIMIT 20`,
+      sparkIds
+    );
+    return rows.map(row => ({
+      id: row.id,
+      sparkId: row.spark_id,
+      title: row.title,
+      summary: row.summary || '',
+      content: row.content,
+      sourceType: row.source_type,
+      sourceUrl: row.source_url,
+      depthLevel: row.depth_level,
+      createdAt: row.created_at,
+    }));
   } catch (e) {
     console.warn('Failed to load content cards:', e);
+    return [];
   }
-  return [];
 }
 
 function buildContextString(
