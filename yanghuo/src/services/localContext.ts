@@ -13,7 +13,7 @@ async function searchSparksFTS(query: string): Promise<Spark[]> {
     const words = query.split(/\s+/).filter(w => w.length > 0);
     if (words.length === 0) return [];
 
-    const ftsQuery = words.map(w => `"${w}"*`).join(' ');
+    const ftsQuery = words.map(w => `"${w.replace(/"/g, '""')}"*`).join(' ');
     const result = await CapacitorSQLite.query({
       database: 'yanghuo',
       statement: `
@@ -35,6 +35,8 @@ async function searchSparksFTS(query: string): Promise<Spark[]> {
         tags: JSON.parse(row.tags || '[]'),
         related: JSON.parse(row.related || '[]'),
         embedding: JSON.parse(row.embedding || '[]'),
+        embeddingProvider: row.embedding_provider || undefined,
+        deletedAt: row.deleted_at || undefined,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       }));

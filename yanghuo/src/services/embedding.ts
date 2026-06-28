@@ -24,7 +24,12 @@ export function isEmbeddingAvailable(): boolean {
   return !!key;
 }
 
-export async function generateEmbedding(text: string): Promise<number[] | null> {
+export interface EmbeddingResult {
+  vector: number[];
+  provider: string;
+}
+
+export async function generateEmbedding(text: string): Promise<EmbeddingResult | null> {
   const trimmed = text.trim();
   if (!trimmed) return null;
 
@@ -79,7 +84,7 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
       const data = await response.json();
       const embedding = provider === 'ollama' ? data.embedding : data.data?.[0]?.embedding;
       if (Array.isArray(embedding) && embedding.length > 0) {
-        return embedding;
+        return { vector: embedding, provider };
       }
       throw new Error('Invalid embedding response shape');
     } catch (e) {
@@ -97,7 +102,11 @@ export async function generateEmbedding(text: string): Promise<number[] | null> 
 export async function generateEmbeddingForSpark(
   title: string,
   tags: string[],
-): Promise<number[] | null> {
+): Promise<EmbeddingResult | null> {
   const text = tags.length > 0 ? `${title}\n${tags.join(' ')}` : title;
   return generateEmbedding(text);
+}
+
+export function getCurrentEmbeddingProvider(): string {
+  return useSettingsStore.getState().settings.llmProvider;
 }

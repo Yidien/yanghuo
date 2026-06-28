@@ -13,6 +13,8 @@ const CREATE_TABLES = [
     tags TEXT DEFAULT '[]',
     related TEXT DEFAULT '[]',
     embedding TEXT DEFAULT '[]',
+    embedding_provider TEXT,
+    deleted_at TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
@@ -64,6 +66,35 @@ async function executeSQL(statements: string[]): Promise<void> {
   }
 }
 
+// Lightweight migrations for existing databases — add columns that were introduced after initial release.
+// SQLite doesn't support IF NOT EXISTS for ADD COLUMN, so we check pragma_table_info.
+const MIGRATIONS = [
+  { table: 'sparks', column: 'deleted_at', type: 'TEXT' },
+  { table: 'sparks', column: 'embedding_provider', type: 'TEXT' },
+];
+
+async function runMigrations(): Promise<void> {
+  for (const m of MIGRATIONS) {
+    try {
+      const result = await CapacitorSQLite.query({
+        database: 'yanghuo',
+        statement: `SELECT name FROM pragma_table_info('${m.table}') WHERE name = '${m.column}'`,
+        values: [],
+      });
+      const exists = result.values && result.values.length > 0;
+      if (!exists) {
+        await CapacitorSQLite.execute({
+          database: 'yanghuo',
+          statements: `ALTER TABLE ${m.table} ADD COLUMN ${m.column} ${m.type};`,
+        });
+        console.log(`Migrated: added ${m.column} to ${m.table}`);
+      }
+    } catch (e) {
+      console.warn(`Migration check for ${m.table}.${m.column} failed:`, e);
+    }
+  }
+}
+
 export async function initDb() {
   if (db) return db;
 
@@ -74,6 +105,9 @@ export async function initDb() {
 
     // Create tables
     await executeSQL(CREATE_TABLES);
+
+    // Migrate existing databases (add missing columns)
+    await runMigrations();
 
     // FTS5 (may fail on some platforms)
     try {
@@ -106,7 +140,9 @@ export function now(): string {
 
 // FTS5 full-text search
 export async function searchSparksFTS(query: string): Promise<import('../types').Spark[]> {
-  const ftsQuery = query.split(/\s+/).map(w => `"${w}"*`).join(' ');
+  // Escape double quotes in each token to prevent FTS syntax injection
+  const ftsQuery = query.split(/\s+/).filter(Boolean)
+    .map(w => `"${w.replace(/"/g, '""')}"*`).join(' ');
   try {
     const result = await CapacitorSQLite.query({
       database: 'yanghuo',
@@ -128,6 +164,8 @@ export async function searchSparksFTS(query: string): Promise<import('../types')
         tags: JSON.parse(row.tags || '[]'),
         related: JSON.parse(row.related || '[]'),
         embedding: JSON.parse(row.embedding || '[]'),
+        embeddingProvider: row.embedding_provider || undefined,
+        deletedAt: row.deleted_at || undefined,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       }));

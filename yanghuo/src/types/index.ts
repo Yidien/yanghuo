@@ -16,6 +16,7 @@ export interface Spark {
   tags: string[];
   related: string[];
   embedding: number[];
+  embeddingProvider?: string;
   deletedAt?: string;
   createdAt: string;
   updatedAt: string;

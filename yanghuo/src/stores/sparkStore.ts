@@ -42,7 +42,7 @@ interface SparkState {
   addSearchResults: (sparkId: string, results: SearchResult[]) => Promise<number>;
 
   // Status auto-promotion (Phase P0-2)
-  updateSparkStatus: (sparkId: string) => Promise<void>;
+  updateSparkStatus: (sparkId: string, allowDemote?: boolean) => Promise<void>;
 
   // Content cards accessor
   loadContentCards: (sparkId: string) => Promise<ContentCard[]>;
@@ -51,14 +51,22 @@ interface SparkState {
 async function syncSparkFTS(spark: { id: string; title: string; tags: string[] }, action: 'insert' | 'delete') {
   try {
     if (action === 'insert') {
-      await CapacitorSQLite.execute({
+      // Delete first (ignore failure if not exists), then insert — idempotent
+      await CapacitorSQLite.run({
         database: 'yanghuo',
-        statements: `INSERT INTO sparks_fts(rowid, title, tags) VALUES ((SELECT rowid FROM sparks WHERE id = '${spark.id}'), '${spark.title.replace(/'/g, "''")}', '${spark.tags.join(' ').replace(/'/g, "''")}')`,
+        statement: 'DELETE FROM sparks_fts WHERE rowid = (SELECT rowid FROM sparks WHERE id = ?)',
+        values: [spark.id],
+      });
+      await CapacitorSQLite.run({
+        database: 'yanghuo',
+        statement: 'INSERT INTO sparks_fts(rowid, title, tags) VALUES ((SELECT rowid FROM sparks WHERE id = ?), ?, ?)',
+        values: [spark.id, spark.title, spark.tags.join(' ')],
       });
     } else {
-      await CapacitorSQLite.execute({
+      await CapacitorSQLite.run({
         database: 'yanghuo',
-        statements: `DELETE FROM sparks_fts WHERE rowid = (SELECT rowid FROM sparks WHERE id = '${spark.id}')`,
+        statement: 'DELETE FROM sparks_fts WHERE rowid = (SELECT rowid FROM sparks WHERE id = ?)',
+        values: [spark.id],
       });
     }
   } catch (e) {
@@ -68,15 +76,15 @@ async function syncSparkFTS(spark: { id: string; title: string; tags: string[] }
 
 async function generateAndStoreEmbedding(sparkId: string, title: string, tags: string[]): Promise<void> {
   if (!isEmbeddingAvailable()) return;
-  const embedding = await generateEmbeddingForSpark(title, tags);
-  if (!embedding || embedding.length === 0) return;
+  const result = await generateEmbeddingForSpark(title, tags);
+  if (!result || result.vector.length === 0) return;
   try {
     const db = getDb();
-    await db.update(sparks).set({ embedding } as any).where(eq(sparks.id, sparkId));
+    await db.update(sparks).set({ embedding: result.vector, embeddingProvider: result.provider } as any).where(eq(sparks.id, sparkId));
     set({
-      sparks: get().sparks.map(s => s.id === sparkId ? { ...s, embedding } : s),
+      sparks: get().sparks.map(s => s.id === sparkId ? { ...s, embedding: result.vector, embeddingProvider: result.provider } : s),
       currentSpark: get().currentSpark?.id === sparkId
-        ? { ...get().currentSpark!, embedding }
+        ? { ...get().currentSpark!, embedding: result.vector, embeddingProvider: result.provider }
         : get().currentSpark,
     });
   } catch (e) {
@@ -264,12 +272,18 @@ export const useSparkStore = create<SparkState>((set, get) => ({
   },
 
   removeRelation: async (id) => {
+    const rel = get().relations.find(r => r.id === id);
     set({ relations: get().relations.filter(r => r.id !== id) });
     try {
       const db = getDb();
       await db.delete(sparkRelations).where(eq(sparkRelations.id, id));
     } catch (e) {
       console.error('Failed to remove relation:', e);
+    }
+    // Recompute status for both endpoints (allow demote — relation removed may drop bonfire)
+    if (rel) {
+      get().updateSparkStatus(rel.fromSparkId, true);
+      get().updateSparkStatus(rel.toSparkId, true);
     }
   },
 
@@ -403,7 +417,7 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     }
   },
 
-  updateSparkStatus: async (sparkId) => {
+  updateSparkStatus: async (sparkId, allowDemote = false) => {
     try {
       const db = getDb();
       const cards = await db.select().from(contentCards).where(eq(contentCards.sparkId, sparkId));
@@ -423,8 +437,9 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       if (!current) return;
 
       const STATUS_ORDER: Record<SparkStatus, number> = { ember: 0, small_fire: 1, bonfire: 2 };
-      // Only promote, never demote
-      if (STATUS_ORDER[newStatus] <= STATUS_ORDER[current.status]) return;
+      // Promote freely; demote only when explicitly allowed (e.g. after deletion)
+      if (!allowDemote && STATUS_ORDER[newStatus] <= STATUS_ORDER[current.status]) return;
+      if (allowDemote && newStatus === current.status) return;
 
       await get().updateSpark(sparkId, { status: newStatus });
     } catch (e) {
