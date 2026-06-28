@@ -127,23 +127,52 @@ export async function archiveDiscussionMessages(
     throw new Error('请先在设置中配置 API Key');
   }
 
-  // Get last N user-assistant pairs
-  const userMsgs = messages.filter(m => m.role === 'user');
-  const assistMsgs = messages.filter(m => m.role === 'assistant');
+  // Use all messages by default; recentRoundCount only applied if explicitly passed
+  let selectedMessages = messages;
+  if (recentRoundCount && recentRoundCount > 0) {
+    // Take last N rounds (a round = user + assistant pair)
+    const userMsgs = messages.filter(m => m.role === 'user');
+    const roundCount = Math.min(recentRoundCount, userMsgs.length);
+    const cutoffUserTimestamp = userMsgs[userMsgs.length - roundCount]?.timestamp;
+    if (cutoffUserTimestamp) {
+      const cutoffIdx = messages.findIndex(m => m.timestamp === cutoffUserTimestamp);
+      if (cutoffIdx > 0) {
+        selectedMessages = messages.slice(cutoffIdx);
+      }
+    }
+  }
 
-  const roundCount = recentRoundCount || Math.min(userMsgs.length, 5);
-  const selectedUsers = userMsgs.slice(-roundCount);
-  const selectedAssists = assistMsgs.slice(-roundCount);
-
-  // Build dialogue text
+  // Build dialogue text — full content, no truncation
   let dialogueText = '';
-  for (let i = 0; i < selectedUsers.length; i++) {
-    dialogueText += `用户: ${selectedUsers[i].content}\n`;
-    if (selectedAssists[i]) {
-      dialogueText += `助手: ${selectedAssists[i].content.slice(0, 800)}\n`;
+  for (const msg of selectedMessages) {
+    if (msg.role === 'user') {
+      dialogueText += `用户: ${msg.content}\n`;
+    } else if (msg.role === 'assistant') {
+      dialogueText += `助手: ${msg.content}\n`;
+    }
+    if (msg.sources && msg.sources.length > 0) {
+      dialogueText += `  来源: ${msg.sources.map(s => s.title).join('; ')}\n`;
     }
     dialogueText += '\n';
   }
+
+  // Build full archive content (all original messages + extracted key points, JSON for fidelity)
+  const fullContent = JSON.stringify({
+    archivedAt: new Date().toISOString(),
+    title: archiveJson.title,
+    summary: archiveJson.summary,
+    keyPoints: archiveJson.keyPoints,
+    sources: archiveJson.sources,
+    messageCount: selectedMessages.length,
+    messages: selectedMessages.map(m => ({
+      role: m.role,
+      content: m.content,
+      depthLevel: m.depthLevel,
+      timestamp: m.timestamp,
+      sources: m.sources,
+      localSparkIds: m.localSparkIds,
+    })),
+  }, null, 2);
 
   let archiveJson: ArchiveJson;
   try {
@@ -158,8 +187,9 @@ export async function archiveDiscussionMessages(
       archiveJson = parseArchiveJson(raw);
     } catch {
       // Ultimate fallback: extract from dialogue text itself
+      const lastUser = selectedMessages.filter(m => m.role === 'user').pop();
       archiveJson = {
-        title: selectedUsers[selectedUsers.length - 1]?.content.slice(0, 50) || '对话归档',
+        title: lastUser?.content.slice(0, 50) || '对话归档',
         summary: dialogueText.slice(0, 500),
         keyPoints: [],
         sources: [],
@@ -167,13 +197,13 @@ export async function archiveDiscussionMessages(
     }
   }
 
-  // Store in content_cards
+  // Store in content_cards — content field holds full dialogue JSON
   const card = {
     id: generateId(),
     sparkId,
     title: archiveJson.title,
     summary: archiveJson.summary,
-    content: dialogueText,
+    content: fullContent,
     sourceType: 'discussion_archive' as const,
     depthLevel: undefined,
     sourceUrl: undefined,
