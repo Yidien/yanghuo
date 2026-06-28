@@ -51,7 +51,7 @@ export function AppLayout() {
     : currentSpark;
 
   return (
-    <div className="flex h-screen bg-zinc-950">
+    <div className="flex h-screen overflow-hidden bg-zinc-950">
       {/* 侧边栏 */}
       <aside className="w-80 border-r border-zinc-700 bg-zinc-950 flex flex-col shrink-0">
         <div className="p-4 border-b border-zinc-700 flex items-center justify-between">
