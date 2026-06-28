@@ -19,19 +19,22 @@ export function ArchiveButton({ discussionId, messageCount }: ArchiveButtonProps
   if (messageCount === 0) return null;
 
   const handleArchive = async () => {
+    console.log('[Archive] start archive, discussionId:', discussionId, 'customPrompt:', customPrompt);
     setArchiving(true);
     setError(null);
     try {
       const res = await archiveDiscussion(discussionId, undefined, customPrompt.trim() || undefined);
+      console.log('[Archive] result:', res);
       if (res) {
         setResult(res);
         setShowPreview(true);
         setShowPromptModal(false);
         setCustomPrompt('');
       } else {
-        setError('归档失败：无对话内容');
+        setError('归档失败：无对话内容（讨论未找到或消息为空）');
       }
     } catch (e) {
+      console.error('[Archive] error:', e);
       setError((e as Error).message || '归档失败');
     } finally {
       setArchiving(false);

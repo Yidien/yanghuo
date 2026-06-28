@@ -90,24 +90,55 @@ function getEndpoint(provider: string): string {
 async function callLLM(prompt: string, apiKey: string, provider: string): Promise<string> {
   const endpoint = getEndpoint(provider);
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: provider === 'deepseek' ? 'deepseek-chat' : provider === 'openai' ? 'gpt-4o-mini' : 'deepseek-chat',
-      messages: [{ role: 'user', content: prompt }],
-      stream: false,
-      max_tokens: 2000,
-      temperature: 0.3,
-    }),
-    signal: AbortSignal.timeout(30000),
-  });
+  // Estimate token count — truncate dialogue if too long to fit in context window
+  const maxPromptChars = 50000;
+  const trimmedPrompt = prompt.length > maxPromptChars
+    ? prompt.slice(0, maxPromptChars) + '\n\n[...对话过长，已截断...]'
+    : prompt;
+
+  // Use Tauri HTTP on native (bypasses CORS), browser fetch on web
+  const { isTauriRuntime } = await import('./platform');
+  const useTauri = await isTauriRuntime();
+
+  let response: Response;
+  if (useTauri) {
+    const { fetch: tauriFetch } = await import('@tauri-apps/plugin-http');
+    response = await tauriFetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: provider === 'deepseek' ? 'deepseek-chat' : provider === 'openai' ? 'gpt-4o-mini' : 'deepseek-chat',
+        messages: [{ role: 'user', content: trimmedPrompt }],
+        stream: false,
+        max_tokens: 4000,
+        temperature: 0.3,
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+  } else {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: provider === 'deepseek' ? 'deepseek-chat' : provider === 'openai' ? 'gpt-4o-mini' : 'deepseek-chat',
+        messages: [{ role: 'user', content: trimmedPrompt }],
+        stream: false,
+        max_tokens: 4000,
+        temperature: 0.3,
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+  }
 
   if (!response.ok) {
-    throw new Error(`Archive LLM error (${response.status})`);
+    const errText = await response.text().catch(() => '');
+    throw new Error(`Archive LLM error (${response.status}): ${errText.slice(0, 200)}`);
   }
 
   const data = await response.json();
