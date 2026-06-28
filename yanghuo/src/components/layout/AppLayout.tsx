@@ -18,9 +18,10 @@ const RELATION_LABELS: Record<string, string> = {
 };
 
 export function AppLayout() {
-  const { currentSpark, selectSpark, loadSparks, loadRelations, getRelationsForSpark, removeRelation, sparks } = useSparkStore();
+  const { currentSpark, selectSpark, loadSparks, loadRelations, getRelationsForSpark, removeRelation, deleteSpark, sparks } = useSparkStore();
   const [view, setView] = useState<View>('home');
   const [showRelateModal, setShowRelateModal] = useState(false);
+  const [relateTargetId, setRelateTargetId] = useState<string | null>(null);
 
   useEffect(() => {
     loadSparks();
@@ -35,6 +36,19 @@ export function AppLayout() {
     selectSpark(id);
     setView('home');
   };
+
+  const handleGraphDelete = (id: string) => {
+    deleteSpark(id);
+  };
+
+  const handleGraphRelate = (id: string) => {
+    setRelateTargetId(id);
+    setShowRelateModal(true);
+  };
+
+  const relateTargetSpark = relateTargetId
+    ? sparks.find(s => s.id === relateTargetId) || null
+    : currentSpark;
 
   return (
     <div className="flex h-screen bg-zinc-950">
@@ -92,7 +106,12 @@ export function AppLayout() {
               </p>
             </div>
             <div className="flex-1 overflow-hidden">
-              <GraphView onSelectSpark={handleGraphSelect} />
+              <GraphView
+                onSelectSpark={handleGraphSelect}
+                onDeleteSpark={handleGraphDelete}
+                onRelateSpark={handleGraphRelate}
+                currentSparkId={currentSpark?.id}
+              />
             </div>
           </div>
         ) : view === 'settings' ? (
@@ -165,10 +184,10 @@ export function AppLayout() {
       </main>
 
       {/* Relate modal */}
-      {showRelateModal && currentSpark && (
+      {showRelateModal && relateTargetSpark && (
         <RelateModal
-          sparkId={currentSpark.id}
-          onClose={() => setShowRelateModal(false)}
+          sparkId={relateTargetSpark.id}
+          onClose={() => { setShowRelateModal(false); setRelateTargetId(null); }}
         />
       )}
     </div>
