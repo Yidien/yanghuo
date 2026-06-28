@@ -129,11 +129,12 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
     try {
       // Orchestrate multi-source search (Phase 3 + 8.3)
       let searchResults: SearchResult[] = [];
+      const sparkType = useSparkStore.getState().currentSpark?.type;
       try {
         const enabledSources = new Set<SourceType>(
           ALL_SOURCE_TYPES.filter(t => get().sourceFilter[t])
         );
-        const { allResults } = await orchestrateSearch(message, depthLevel, enabledSources);
+        const { allResults } = await orchestrateSearch(message, depthLevel, enabledSources, sparkType);
         searchResults = allResults;
       } catch { /* search failure non-blocking */ }
 
@@ -174,6 +175,7 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
         apiKey,
         messages: [{ role: 'system', content: contextPrefix }, ...chatMessages],
         depthLevel,
+        sparkType,
         onChunk: (chunk) => {
           fullContent += chunk;
           set({ streamingContent: fullContent });

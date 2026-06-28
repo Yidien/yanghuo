@@ -1,4 +1,4 @@
-import type { DepthLevel, SearchResult } from '../../types';
+import type { DepthLevel, SearchResult, SparkType } from '../../types';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { searchTavily } from './tavily';
 import { searchBrave } from './brave';
@@ -71,12 +71,14 @@ export async function orchestrateSearch(
   query: string,
   depth: DepthLevel,
   enabledSources?: Set<SourceType>,
+  sparkType?: SparkType,
 ): Promise<{
   allResults: SearchResult[];
   contextText: string;
 }> {
   const settings = useSettingsStore.getState().settings;
   const tasks: Promise<TimedResult>[] = [];
+  const isCreative = sparkType === 'creative';
 
   const isEnabled = (type: SourceType) => !enabledSources || enabledSources.has(type);
 
@@ -85,7 +87,7 @@ export async function orchestrateSearch(
     tasks.push(runWithTimeout(fn, source, sourceType));
   };
 
-  // ELI5 / 小白: simple, accessible sources
+  // Common sources for both tracks
   if (settings.tavilyApiKey) {
     add(() => searchTavily(query, settings.tavilyApiKey), 'Tavily', 'web');
   }
@@ -96,20 +98,26 @@ export async function orchestrateSearch(
   add(() => searchBaiduBaike(query), '百度百科', 'knowledge');
   add(() => searchStackExchange(query), 'StackExchange', 'community');
 
-  // 教科书 / Textbook: adds papers
-  if (depth === 'textbook' || depth === 'research') {
-    add(() => searchSemanticScholar(query), 'SemanticScholar', 'paper');
-    add(() => searchAlphaXiv(query), 'alphaXiv', 'paper');
-    add(() => searchGitHub(query), 'GitHub', 'code');
-  }
-
-  // 研究 / Research: adds more academic + community sources
-  if (depth === 'research') {
-    add(() => searchArxiv(query), 'arXiv', 'paper');
-    add(() => searchOpenAlex(query), 'OpenAlex', 'paper');
-    add(() => searchCORE(query), 'CORE', 'paper');
+  if (isCreative) {
+    // Creative track: lean toward community/web/code, skip academic papers
     add(() => searchHackerNews(query), 'HackerNews', 'community');
     add(() => searchReddit(query), 'Reddit', 'community');
+    add(() => searchGitHub(query), 'GitHub', 'code');
+  } else {
+    // Knowledge track: add papers at textbook/research depth
+    if (depth === 'textbook' || depth === 'research') {
+      add(() => searchSemanticScholar(query), 'SemanticScholar', 'paper');
+      add(() => searchAlphaXiv(query), 'alphaXiv', 'paper');
+      add(() => searchGitHub(query), 'GitHub', 'code');
+    }
+
+    if (depth === 'research') {
+      add(() => searchArxiv(query), 'arXiv', 'paper');
+      add(() => searchOpenAlex(query), 'OpenAlex', 'paper');
+      add(() => searchCORE(query), 'CORE', 'paper');
+      add(() => searchHackerNews(query), 'HackerNews', 'community');
+      add(() => searchReddit(query), 'Reddit', 'community');
+    }
   }
 
   // Run all searches in parallel
