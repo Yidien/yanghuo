@@ -189,7 +189,9 @@ export const useSparkStore = create<SparkState>((set, get) => ({
   },
 
   selectSpark: (id) => {
+    console.log('[sparkStore] selectSpark:', id);
     const spark = get().sparks.find(s => s.id === id) || null;
+    console.log('[sparkStore] found spark:', spark?.id, spark?.title);
     set({ currentSpark: spark });
   },
 

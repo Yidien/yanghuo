@@ -9,6 +9,10 @@ interface SparkListProps {
 export function SparkList({ onSelectSpark }: SparkListProps) {
   const { filter, addSpark, setFilter, getFilteredSparks, searchQuery, deleteSpark } = useSparkStore();
   const filteredSparks = getFilteredSparks();
+  const handleSelect = (id: string) => {
+    console.log('[SparkList] handleSelect:', id);
+    onSelectSpark(id);
+  };
 
   return (
     <div className="flex flex-col h-full">
@@ -64,7 +68,7 @@ export function SparkList({ onSelectSpark }: SparkListProps) {
             <div key={spark.id} style={{ animationDelay: `${i * 40}ms` }} className="animate-spark-enter relative">
             <SparkCard
               spark={spark}
-              onClick={onSelectSpark}
+              onClick={handleSelect}
               onDelete={deleteSpark}
               searchQuery={searchQuery}
             />

@@ -91,7 +91,7 @@ export function AppLayout() {
           </div>
         </div>
         <div className="flex-1 overflow-hidden">
-          <SparkList onSelectSpark={(id) => { selectSpark(id); setView('home'); }} />
+          <SparkList onSelectSpark={(id) => { console.log('[AppLayout] onSelectSpark:', id); selectSpark(id); setView('home'); }} />
         </div>
       </aside>
 

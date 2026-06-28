@@ -40,7 +40,7 @@ export function SparkCard({ spark, onClick, onDelete, searchQuery }: SparkCardPr
     <>
       <div
         className="relative z-10 p-4 bg-zinc-900 border-b border-zinc-700 hover:border-l-2 hover:border-l-orange-500 hover:bg-zinc-950 cursor-pointer transition-colors group"
-        onClick={() => onClick(spark.id)}
+        onClick={() => { console.log('[SparkCard] clicked:', spark.id, spark.title); onClick(spark.id); }}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
