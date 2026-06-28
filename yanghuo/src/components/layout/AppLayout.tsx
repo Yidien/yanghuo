@@ -53,7 +53,7 @@ export function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden bg-zinc-950">
       {/* 侧边栏 */}
-      <aside className="w-80 border-r border-zinc-700 bg-zinc-950 flex flex-col shrink-0">
+      <aside className="w-80 border-r border-zinc-700 bg-zinc-950 flex flex-col shrink-0 relative z-30">
         <div className="p-4 border-b border-zinc-700 flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-zinc-100 tracking-tight">🔥 养火</h1>
