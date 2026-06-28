@@ -4,6 +4,7 @@ import { useSparkStore } from '../../stores/sparkStore';
 import { useDiscussionStore } from '../../stores/discussionStore';
 import { DiscussionView } from '../discussion/DiscussionView';
 import { NoteEditor } from '../notes/NoteEditor';
+import { MarkdownRenderer } from '../shared/MarkdownRenderer';
 import { executeSQL, querySQL, generateId, now } from '../../db/client';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -398,7 +399,9 @@ export function SparkDetail() {
               {selectedRef.summary && (
                 <div className="mb-4">
                   <p className="text-xs text-zinc-500 mb-1">摘要</p>
-                  <p className="text-sm text-zinc-300 leading-relaxed">{selectedRef.summary}</p>
+                  <div className="text-sm text-zinc-300 leading-relaxed">
+                    <MarkdownRenderer content={selectedRef.summary} />
+                  </div>
                 </div>
               )}
               {selectedRef.sourceType === 'discussion_archive' && (() => {
@@ -442,23 +445,23 @@ export function SparkDetail() {
                                 </span>
                               )}
                             </div>
-                            <div className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap break-words">
-                              {m.content}
+                            <div className="text-sm text-zinc-300 leading-relaxed">
+                              <MarkdownRenderer content={m.content} />
                             </div>
                           </div>
                         ));
                       } catch {
                         return (
-                          <div className="text-sm text-zinc-400 leading-relaxed whitespace-pre-wrap break-words">
-                            {selectedRef.content}
+                          <div className="text-sm text-zinc-400 leading-relaxed">
+                            <MarkdownRenderer content={selectedRef.content} />
                           </div>
                         );
                       }
                     })()}
                   </div>
                 ) : (
-                  <div className="text-sm text-zinc-400 leading-relaxed whitespace-pre-wrap break-words">
-                    {selectedRef.content}
+                  <div className="text-sm text-zinc-400 leading-relaxed">
+                    <MarkdownRenderer content={selectedRef.content} />
                   </div>
                 )}
               </div>
