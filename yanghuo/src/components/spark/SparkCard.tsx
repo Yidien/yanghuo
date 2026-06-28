@@ -118,50 +118,83 @@ interface QuickInputProps {
 
 export function QuickInput({ onSubmit }: QuickInputProps) {
   const [title, setTitle] = useState('');
-  const [type, setType] = useState<SparkType>('knowledge');
+  const [showTypePicker, setShowTypePicker] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    onSubmit(title.trim(), type);
-    setTitle('');
+    setShowTypePicker(true);
   };
 
+  const handlePickType = (type: SparkType) => {
+    onSubmit(title.trim(), type);
+    setTitle('');
+    setShowTypePicker(false);
+  };
+
+  const handleCancelPicker = () => setShowTypePicker(false);
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-2">
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="记录一个想法..."
-        className="w-full px-3 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none text-sm bg-zinc-800 text-zinc-100 placeholder-zinc-500"
-      />
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setType('knowledge')}
-          className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-            type === 'knowledge' ? 'bg-blue-500 text-white' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
-          }`}
-        >
-          知识
-        </button>
-        <button
-          type="button"
-          onClick={() => setType('creative')}
-          className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-            type === 'creative' ? 'bg-purple-500 text-white' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
-          }`}
-        >
-          创意
-        </button>
+    <>
+      <form onSubmit={handleSubmit} className="space-y-2">
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="记录一个想法..."
+          className="w-full px-3 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 outline-none text-sm bg-zinc-800 text-zinc-100 placeholder-zinc-500"
+        />
         <button
           type="submit"
-          className="px-4 py-1.5 bg-orange-500 text-white rounded-lg text-xs font-medium hover:bg-orange-400 transition-colors shrink-0"
+          disabled={!title.trim()}
+          className="w-full px-4 py-2 bg-orange-500 text-white rounded-lg text-xs font-medium hover:bg-orange-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           创建
         </button>
-      </div>
-    </form>
+      </form>
+
+      {showTypePicker && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          onClick={handleCancelPicker}
+        >
+          <div
+            className="bg-zinc-900 border border-zinc-700 rounded-xl p-5 max-w-sm w-full mx-4 animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold text-zinc-100 mb-1">选择火花类型</h3>
+            <p className="text-xs text-zinc-500 mb-4 truncate">{title}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => handlePickType('knowledge')}
+                className="p-3 rounded-lg border border-zinc-700 hover:border-blue-500 hover:bg-blue-500/10 transition-colors text-left"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2 h-2 rounded-full bg-blue-400" />
+                  <span className="text-sm font-medium text-zinc-100">知识</span>
+                </div>
+                <p className="text-[11px] text-zinc-500">问题/好奇，从科普到论文</p>
+              </button>
+              <button
+                onClick={() => handlePickType('creative')}
+                className="p-3 rounded-lg border border-zinc-700 hover:border-purple-500 hover:bg-purple-500/10 transition-colors text-left"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2 h-2 rounded-full bg-purple-400" />
+                  <span className="text-sm font-medium text-zinc-100">创意</span>
+                </div>
+                <p className="text-[11px] text-zinc-500">灵感/设定，展开世界观与角色</p>
+              </button>
+            </div>
+            <button
+              onClick={handleCancelPicker}
+              className="w-full mt-3 px-4 py-2 text-sm font-medium text-zinc-400 hover:bg-zinc-800 rounded-lg transition-colors"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

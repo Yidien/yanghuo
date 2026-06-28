@@ -52,7 +52,12 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
       const db = getDb();
       const rows = await db.select().from(discussions)
         .where(eq(discussions.sparkId, sparkId));
-      set({ discussions: rows as Discussion[] });
+      // Clear currentDiscussion if it doesn't belong to this spark (隔离不同火花的对话)
+      const currentBelongsToSpark = get().currentDiscussion?.sparkId === sparkId;
+      set({
+        discussions: rows as Discussion[],
+        currentDiscussion: currentBelongsToSpark ? get().currentDiscussion : null,
+      });
     } catch (e) {
       console.error('Failed to load discussions:', e);
     }
@@ -227,6 +232,9 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
         errorContent = '请求太频繁，请稍后再试';
       } else if (errMsg.includes('401') || errMsg.includes('API key')) {
         errorContent = 'API Key 无效，请在设置中更新';
+      } else if (errMsg.includes('Content Exists Risk') || errMsg.includes('content_filter') || (errMsg.includes('400') && errMsg.includes('invalid_request_error'))) {
+        // DeepSeek/OpenAI 内容审核拒绝 — 触发安全过滤，非代码 bug
+        errorContent = '该话题触发了内容安全审核，请换个角度提问或调整措辞后重试';
       } else if (errMsg.includes('timeout') || errMsg.includes('AbortError')) {
         errorContent = '请求超时，请检查网络后重试';
       } else if (errMsg.includes('Failed to fetch') || errMsg.includes('NetworkError')) {
