@@ -200,11 +200,11 @@ export function SparkDetail() {
 
       {/* Content area: two-column layout — fixed below header */}
       <div
-        className="fixed top-[64px] bottom-0 flex overflow-hidden"
-        style={{ left: '320px', right: 0 }}
+        className="fixed top-[64px] bottom-0 flex overflow-hidden z-10"
+        style={{ left: '320px', width: '384px' }}
       >
         {/* Left panel: discussions / notes / references */}
-        <div className="w-96 border-r border-zinc-700 flex flex-col shrink-0 min-h-0 h-full">
+        <div className="w-full border-r border-zinc-700 flex flex-col shrink-0 min-h-0 h-full bg-zinc-950">
           {/* Tab switcher */}
           <div className="flex border-b border-zinc-700 shrink-0">
             <button
