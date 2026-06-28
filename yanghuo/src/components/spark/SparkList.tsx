@@ -3,15 +3,19 @@ import { SearchBar } from './SearchBar';
 import { useSparkStore } from '../../stores/sparkStore';
 
 interface SparkListProps {
-  onSelectSpark: (id: string) => void;
+  onSelectSpark?: (id: string) => void;
 }
 
 export function SparkList({ onSelectSpark }: SparkListProps) {
-  const { filter, addSpark, setFilter, getFilteredSparks, searchQuery, deleteSpark } = useSparkStore();
+  const { filter, addSpark, setFilter, getFilteredSparks, searchQuery, deleteSpark, selectSpark } = useSparkStore();
   const filteredSparks = getFilteredSparks();
   const handleSelect = (id: string) => {
-    console.log('[SparkList] handleSelect:', id);
-    onSelectSpark(id);
+    console.log('[SparkList] handleSelect:', id, 'onSelectSpark exists:', !!onSelectSpark);
+    // Direct store call — bypasses prop chain, works even if parent didn't re-render
+    selectSpark(id);
+    if (onSelectSpark) {
+      onSelectSpark(id);
+    }
   };
 
   return (
