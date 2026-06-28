@@ -278,6 +278,9 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
           ),
         });
 
+        // Trigger spark status promotion (new content card added)
+        useSparkStore.getState().updateSparkStatus(discussion.sparkId);
+
         return result;
       }
     } catch (e) {

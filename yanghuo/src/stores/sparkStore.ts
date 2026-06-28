@@ -258,6 +258,9 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       console.error('Failed to save relation:', e);
       set({ relations: [relation, ...get().relations] });
     }
+    // Trigger status promotion for both sparks
+    get().updateSparkStatus(fromSparkId);
+    get().updateSparkStatus(toSparkId);
   },
 
   removeRelation: async (id) => {

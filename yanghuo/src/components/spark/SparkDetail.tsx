@@ -102,6 +102,8 @@ export function SparkDetail() {
       } as any);
       setNoteHtml('');
       await loadReferences();
+      // Trigger status promotion
+      useSparkStore.getState().updateSparkStatus(currentSpark.id);
     } catch (e) {
       console.error('Failed to save note:', e);
     } finally {
