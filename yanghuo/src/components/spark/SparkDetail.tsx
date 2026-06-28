@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { ContentCard } from '../../types';
 import { useSparkStore } from '../../stores/sparkStore';
 import { useDiscussionStore } from '../../stores/discussionStore';
@@ -18,6 +18,9 @@ const SOURCE_LABELS: Record<string, string> = {
   web: '网页',
   paper: '论文',
   knowledge: '百科',
+  community: '社区',
+  code: '代码',
+  compute: '计算',
   discussion_archive: '对话归档',
   manual: '笔记',
 };
@@ -28,11 +31,13 @@ export function SparkDetail() {
     discussions, currentDiscussion, loadDiscussions,
     createDiscussion, selectDiscussion,
   } = useDiscussionStore();
+  const streaming = useDiscussionStore(s => s.streaming);
   const [noteHtml, setNoteHtml] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
   const [references, setReferences] = useState<ContentCard[]>([]);
   const [activeTab, setActiveTab] = useState<'discussions' | 'notes' | 'references'>('discussions');
   const [creatingDiscussion, setCreatingDiscussion] = useState(false);
+  const prevStreamingRef = useRef(false);
 
   const loadReferences = useCallback(async () => {
     if (!currentSpark) return;
@@ -57,6 +62,14 @@ export function SparkDetail() {
     setNoteHtml('');
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [currentSpark?.id, loadReferences, loadDiscussions]);
+
+  // Refresh references when a streaming response completes (new content cards persisted)
+  useEffect(() => {
+    if (prevStreamingRef.current && !streaming && currentSpark) {
+      loadReferences();
+    }
+    prevStreamingRef.current = streaming;
+  }, [streaming, currentSpark, loadReferences]);
 
   if (!currentSpark) {
     return (

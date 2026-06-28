@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import type { Spark, SparkType, SparkStatus, SparkRelation, RelationType } from '../types';
+import type { Spark, SparkType, SparkStatus, SparkRelation, RelationType, SearchResult, ContentCard } from '../types';
 import { getDb, generateId, now } from '../db/client';
-import { sparks, sparkRelations } from '../db/schema';
+import { sparks, sparkRelations, contentCards } from '../db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { CapacitorSQLite } from '@capacitor-community/sqlite';
 import { generateEmbeddingForSpark, isEmbeddingAvailable } from '../services/embedding';
@@ -37,6 +37,15 @@ interface SparkState {
 
   // Import (upsert sparks + relations by id)
   importSparks: (sparksToImport: Spark[], relationsToImport: SparkRelation[]) => Promise<{ sparksCount: number; relationsCount: number }>;
+
+  // Content cards from search results (Phase P0-1)
+  addSearchResults: (sparkId: string, results: SearchResult[]) => Promise<number>;
+
+  // Status auto-promotion (Phase P0-2)
+  updateSparkStatus: (sparkId: string) => Promise<void>;
+
+  // Content cards accessor
+  loadContentCards: (sparkId: string) => Promise<ContentCard[]>;
 }
 
 async function syncSparkFTS(spark: { id: string; title: string; tags: string[] }, action: 'insert' | 'delete') {
@@ -347,5 +356,88 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     await get().loadSparks();
     await get().loadRelations();
     return { sparksCount, relationsCount };
+  },
+
+  addSearchResults: async (sparkId, results) => {
+    if (results.length === 0) return 0;
+    try {
+      const db = getDb();
+      // Query existing sourceUrls for this spark to dedupe
+      const existing = await db.select({ url: contentCards.sourceUrl })
+        .from(contentCards)
+        .where(eq(contentCards.sparkId, sparkId));
+      const existingUrls = new Set(existing.map(r => r.url).filter(Boolean));
+
+      let inserted = 0;
+      for (const r of results) {
+        if (!r.url || existingUrls.has(r.url)) continue;
+        const card = {
+          id: generateId(),
+          sparkId,
+          title: r.title.slice(0, 200) || '未命名资料',
+          summary: r.snippet.slice(0, 500),
+          content: r.snippet,
+          sourceType: r.source,
+          sourceUrl: r.url,
+          depthLevel: undefined,
+          createdAt: now(),
+        };
+        try {
+          await db.insert(contentCards).values(card as any);
+          existingUrls.add(r.url);
+          inserted++;
+        } catch (e) {
+          console.warn('Failed to insert search result card:', e);
+        }
+      }
+      if (inserted > 0) {
+        await get().updateSparkStatus(sparkId);
+      }
+      return inserted;
+    } catch (e) {
+      console.error('addSearchResults failed:', e);
+      return 0;
+    }
+  },
+
+  updateSparkStatus: async (sparkId) => {
+    try {
+      const db = getDb();
+      const cards = await db.select().from(contentCards).where(eq(contentCards.sparkId, sparkId));
+      const cardCount = cards.length;
+      const relCount = get().relations.filter(
+        r => r.fromSparkId === sparkId || r.toSparkId === sparkId
+      ).length;
+
+      let newStatus: SparkStatus = 'ember';
+      if (cardCount >= 5 && relCount >= 1) {
+        newStatus = 'bonfire';
+      } else if (cardCount >= 1 || relCount >= 1) {
+        newStatus = 'small_fire';
+      }
+
+      const current = get().sparks.find(s => s.id === sparkId);
+      if (!current) return;
+
+      const STATUS_ORDER: Record<SparkStatus, number> = { ember: 0, small_fire: 1, bonfire: 2 };
+      // Only promote, never demote
+      if (STATUS_ORDER[newStatus] <= STATUS_ORDER[current.status]) return;
+
+      await get().updateSpark(sparkId, { status: newStatus });
+    } catch (e) {
+      console.warn('updateSparkStatus failed (non-critical):', e);
+    }
+  },
+
+  loadContentCards: async (sparkId) => {
+    try {
+      const db = getDb();
+      const rows = await db.select().from(contentCards)
+        .where(eq(contentCards.sparkId, sparkId));
+      return rows as ContentCard[];
+    } catch (e) {
+      console.error('loadContentCards failed:', e);
+      return [];
+    }
   },
 }));

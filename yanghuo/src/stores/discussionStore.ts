@@ -202,6 +202,21 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
       } catch (e) {
         console.error('Failed to persist discussion:', e);
       }
+
+      // Persist search results as content_cards (Phase P0-1: 想法→内容链路)
+      if (searchResults.length > 0) {
+        try {
+          const inserted = await useSparkStore.getState().addSearchResults(
+            currentDiscussion.sparkId,
+            searchResults,
+          );
+          if (inserted > 0) {
+            console.log(`Persisted ${inserted} new content cards from search`);
+          }
+        } catch (e) {
+          console.warn('Failed to persist search results (non-critical):', e);
+        }
+      }
     } catch (e) {
       let errorContent: string;
       const errMsg = (e as Error).message || '未知错误';

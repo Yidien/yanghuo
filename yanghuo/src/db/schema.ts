@@ -19,7 +19,7 @@ export const contentCards = sqliteTable('content_cards', {
   title: text('title').notNull(),
   summary: text('summary'),
   content: text('content').notNull(),
-  sourceType: text('source_type', { enum: ['web', 'paper', 'knowledge', 'discussion_archive', 'manual'] }).notNull(),
+  sourceType: text('source_type', { enum: ['web', 'paper', 'knowledge', 'community', 'code', 'compute', 'discussion_archive', 'manual'] }).notNull(),
   sourceUrl: text('source_url'),
   depthLevel: text('depth_level', { enum: ['eli5', 'textbook', 'research'] }),
   createdAt: text('created_at').notNull(),

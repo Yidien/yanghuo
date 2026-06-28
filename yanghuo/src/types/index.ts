@@ -3,7 +3,7 @@
 export type SparkType = 'knowledge' | 'creative';
 export type SparkStatus = 'ember' | 'small_fire' | 'bonfire';
 export type DepthLevel = 'eli5' | 'textbook' | 'research';
-export type SourceType = 'web' | 'paper' | 'knowledge' | 'discussion_archive' | 'manual';
+export type SourceType = 'web' | 'paper' | 'knowledge' | 'community' | 'code' | 'compute' | 'discussion_archive' | 'manual';
 export type RelationType =
   | 'derived_from' | 'related_to' | 'contrasts_with'
   | 'narrative_cause' | 'character_relation' | 'setting_dependency';
