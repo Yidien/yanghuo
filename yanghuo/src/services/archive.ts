@@ -2,20 +2,24 @@ import type { ChatMessage, ArchiveResult } from '../types';
 import { executeSQL, generateId, now } from '../db/client';
 import { useSettingsStore } from '../stores/settingsStore';
 
-const ARCHIVE_PROMPT = `你是一个知识提炼助手。请从以下对话记录中提取核心知识点。
+const ARCHIVE_PROMPT = `你是一个知识提炼助手。请从以下对话记录中提炼核心知识点。
 
-要求：
-1. 返回严格的JSON格式，不要markdown代码块，不要额外文字
-2. 格式：{"title":"知识点标题","summary":"一段完整的概述","keyPoints":["要点1","要点2","要点3"],"sources":["来源1","来源2"]}
-3. title: 精炼的知识点标题（≤20字）
-4. summary: 完整详细的概述，包含所有关键概念、逻辑链条、重要细节，不要截断，不要省略，篇幅不限
-5. keyPoints: 3-7个核心要点，简洁
-6. sources: 对话中提到的外部来源名称列表
+严格输出要求：
+- 仅输出一个 JSON 对象，不要任何 markdown 格式、不要代码块、不要前后说明文字
+- JSON 必须可被 JSON.parse 直接解析
+- 字段：title（标题）、summary（详细摘要）、keyPoints（关键点数组）、sources（来源数组）
+
+字段要求：
+- title: 精炼的知识点标题（≤20字），概括对话主题
+- summary: 用自己的话重新组织提炼的知识概述，包含核心概念、逻辑链条、重要结论，不要复制原文，不要截断，篇幅不限
+- keyPoints: 3-7个核心要点，每点简洁一句话
+- sources: 对话中提到的外部来源名称列表
 
 对话记录：
 `;
 
-const ARCHIVE_FALLBACK_PROMPT = `从以下对话提取标题和摘要，返回JSON: {"title":"标题","summary":"摘要","keyPoints":[],"sources":[]}
+const ARCHIVE_FALLBACK_PROMPT = `从以下对话提炼知识点。必须输出可解析的 JSON（不要 markdown）：
+{"title":"标题","summary":"详细摘要","keyPoints":["要点"],"sources":["来源"]}
 
 对话：
 `;
@@ -67,14 +71,14 @@ function parseArchiveJson(raw: string): ArchiveJson {
     } catch { /* fall through */ }
   }
 
-  // Fallback: use raw text as summary, generate title from first line
-  const firstLine = raw.split('\n')[0].slice(0, 50);
+  // Fallback: LLM returned non-JSON text — can't extract structured data
   return {
-    title: firstLine || '未命名知识点',
-    summary: raw,
+    title: '未命名知识点',
+    summary: '（AI 返回格式异常，未能提炼知识点。请重试归档。）',
     keyPoints: [],
     sources: [],
   };
+}
 }
 
 function getEndpoint(provider: string): string {
@@ -203,11 +207,11 @@ export async function archiveDiscussionMessages(
       const raw = await callLLM(fallbackPrompt, apiKey, settings.llmProvider);
       archiveJson = parseArchiveJson(raw);
     } catch {
-      // Ultimate fallback: extract from dialogue text itself
+      // Ultimate fallback: LLM unavailable or all attempts failed
       const lastUser = selectedMessages.filter(m => m.role === 'user').pop();
       archiveJson = {
         title: lastUser?.content.slice(0, 50) || '对话归档',
-        summary: dialogueText,
+        summary: '（归档时未能完成知识提炼，请稍后重试归档以获取 AI 提炼的摘要。下方保留原始对话记录。）',
         keyPoints: [],
         sources: [],
       };

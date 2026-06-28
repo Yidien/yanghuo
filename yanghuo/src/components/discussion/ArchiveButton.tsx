@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ArchiveResult } from '../../types';
 import { useDiscussionStore } from '../../stores/discussionStore';
+import { MarkdownRenderer } from '../shared/MarkdownRenderer';
 
 interface ArchiveButtonProps {
   discussionId: string;
@@ -118,38 +119,54 @@ export function ArchiveButton({ discussionId, messageCount }: ArchiveButtonProps
 
       {/* Result preview modal */}
       {showPreview && result && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowPreview(false); }}>
-          <div className="bg-zinc-900 border border-orange-500/30 rounded-2xl p-6 max-w-md w-full mx-4"
-            onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-orange-400">归档完成</h3>
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowPreview(false); }}
+        >
+          <div
+            className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg mx-4 flex flex-col max-h-[85vh] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-zinc-700 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-orange-500" />
+                <h3 className="text-base font-semibold text-zinc-100">归档完成</h3>
+              </div>
               <button
                 onClick={() => setShowPreview(false)}
-                className="text-zinc-500 hover:text-zinc-300 text-xl leading-none"
+                className="text-zinc-500 hover:text-zinc-300 text-xl leading-none w-7 h-7 flex items-center justify-center rounded-lg hover:bg-zinc-800 transition-colors"
               >
                 &times;
               </button>
             </div>
 
-            <div className="space-y-3 text-sm">
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+              {/* Title */}
               <div>
-                <span className="text-zinc-500 text-xs">标题</span>
-                <p className="text-zinc-100 font-medium mt-0.5">{result.title}</p>
+                <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide mb-1">标题</p>
+                <p className="text-base font-medium text-zinc-100">{result.title}</p>
               </div>
 
-              <div>
-                <span className="text-zinc-500 text-xs">摘要</span>
-                <p className="text-zinc-300 mt-0.5 leading-relaxed">{result.summary}</p>
-              </div>
+              {/* Summary */}
+              {result.summary && (
+                <div>
+                  <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">摘要</p>
+                  <div className="text-sm text-zinc-300 leading-relaxed">
+                    <MarkdownRenderer content={result.summary} />
+                  </div>
+                </div>
+              )}
 
+              {/* Key points */}
               {result.keyPoints.length > 0 && (
                 <div>
-                  <span className="text-zinc-500 text-xs">关键点</span>
-                  <ul className="mt-1 space-y-1">
+                  <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">关键点</p>
+                  <ul className="space-y-1.5">
                     {result.keyPoints.map((kp, i) => (
-                      <li key={i} className="text-zinc-400 flex gap-2">
-                        <span className="text-orange-500 shrink-0">{i + 1}.</span>
+                      <li key={i} className="text-sm text-zinc-300 flex gap-2 leading-relaxed">
+                        <span className="text-orange-500 shrink-0 font-medium">{i + 1}.</span>
                         <span>{kp}</span>
                       </li>
                     ))}
@@ -157,12 +174,13 @@ export function ArchiveButton({ discussionId, messageCount }: ArchiveButtonProps
                 </div>
               )}
 
+              {/* Sources */}
               {result.sources.length > 0 && (
                 <div>
-                  <span className="text-zinc-500 text-xs">来源</span>
-                  <div className="flex flex-wrap gap-1 mt-1">
+                  <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">来源</p>
+                  <div className="flex flex-wrap gap-1.5">
                     {result.sources.map((s, i) => (
-                      <span key={i} className="px-2 py-0.5 bg-zinc-700 rounded-full text-xs text-zinc-300">
+                      <span key={i} className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 rounded-full text-xs text-zinc-300">
                         {s}
                       </span>
                     ))}
@@ -171,12 +189,15 @@ export function ArchiveButton({ discussionId, messageCount }: ArchiveButtonProps
               )}
             </div>
 
-            <button
-              onClick={() => setShowPreview(false)}
-              className="mt-5 w-full py-2 bg-orange-500 text-white rounded-xl text-sm font-medium hover:bg-orange-400 transition-colors"
-            >
-              知道了
-            </button>
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-zinc-700 shrink-0">
+              <button
+                onClick={() => setShowPreview(false)}
+                className="w-full py-2.5 bg-orange-500 text-white rounded-xl text-sm font-medium hover:bg-orange-400 transition-colors"
+              >
+                完成
+              </button>
+            </div>
           </div>
         </div>
       )}
