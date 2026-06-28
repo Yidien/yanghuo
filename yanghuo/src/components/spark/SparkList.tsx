@@ -61,7 +61,7 @@ export function SparkList({ onSelectSpark }: SparkListProps) {
           </div>
         ) : (
           filteredSparks.map((spark, i) => (
-            <div key={spark.id} style={{ animationDelay: `${i * 40}ms` }} className="animate-spark-enter">
+            <div key={spark.id} style={{ animationDelay: `${i * 40}ms` }} className="animate-spark-enter relative">
             <SparkCard
               spark={spark}
               onClick={onSelectSpark}
