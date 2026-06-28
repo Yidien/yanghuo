@@ -108,7 +108,6 @@ const MessageList = memo(function MessageList() {
     isAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
   }, []);
 
-  // Auto-scroll only when user is already at the bottom — don't yank view on manual scroll-up
   useEffect(() => {
     if (!isAtBottomRef.current) return;
     const el = scrollRef.current;
@@ -116,7 +115,6 @@ const MessageList = memo(function MessageList() {
     el.scrollTop = el.scrollHeight;
   }, [currentDiscussion?.messages.length, streamingContent]);
 
-  // Reset to bottom when switching discussions
   useEffect(() => {
     isAtBottomRef.current = true;
     const el = scrollRef.current;
@@ -130,7 +128,7 @@ const MessageList = memo(function MessageList() {
     <div
       ref={scrollRef}
       onScroll={handleScroll}
-      className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4 [scrollbar-gutter:stable]"
+      className="absolute inset-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4"
       style={{ overscrollBehavior: 'contain' }}
     >
       {isEmpty && (
@@ -161,6 +159,8 @@ const MessageList = memo(function MessageList() {
           </div>
         </div>
       )}
+      {/* Spacer at bottom so last message isn't hidden behind InputArea */}
+      <div className="h-48 shrink-0" aria-hidden="true" />
     </div>
   );
 });
@@ -197,9 +197,9 @@ const InputArea = memo(function InputArea() {
   };
 
   return (
-    <div className="border-t border-zinc-700 px-6 py-4 shrink-0">
+    <div className="absolute bottom-0 left-0 right-0 z-10 bg-zinc-950/95 backdrop-blur-sm border-t border-zinc-700 px-6 py-4 space-y-3">
       {/* Depth selector + local context toggle */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between">
         <div className="flex gap-2">
           {DEPTH_OPTIONS.map(opt => (
             <button
@@ -232,7 +232,7 @@ const InputArea = memo(function InputArea() {
       </div>
 
       {/* Source type filter */}
-      <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+      <div className="flex items-center gap-1.5 flex-wrap">
         <span className="text-[10px] text-zinc-500 shrink-0">来源：</span>
         {SOURCE_FILTER_OPTIONS.map(opt => (
           <button
@@ -250,7 +250,7 @@ const InputArea = memo(function InputArea() {
         ))}
       </div>
 
-      {/* Input */}
+      {/* Input — fixed at bottom, never moves */}
       <div className="flex gap-2">
         <textarea
           value={input}
@@ -286,9 +286,9 @@ export function DiscussionView() {
   if (!currentSpark) return null;
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-zinc-700 shrink-0">
+    <div className="relative flex flex-col h-full min-h-0 overflow-hidden">
+      {/* Header — fixed at top */}
+      <div className="px-6 py-4 border-b border-zinc-700 shrink-0 relative z-20 bg-zinc-950">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold text-zinc-100 tracking-tight truncate">{currentSpark.title}</h2>
@@ -305,10 +305,10 @@ export function DiscussionView() {
         </div>
       </div>
 
-      {/* Messages — flex-1 + min-h-0 to constrain height, scrollable */}
+      {/* Messages — absolutely positioned scroll container, fills remaining space */}
       <MessageList />
 
-      {/* Input — shrink-0, never grows, never pushed down by content */}
+      {/* Input — absolutely pinned to bottom, decoupled from message flow */}
       <InputArea />
     </div>
   );
