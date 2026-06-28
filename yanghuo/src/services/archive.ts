@@ -188,24 +188,6 @@ export async function archiveDiscussionMessages(
     dialogueText += '\n';
   }
 
-  // Build full archive content (all original messages + extracted key points, JSON for fidelity)
-  const fullContent = JSON.stringify({
-    archivedAt: new Date().toISOString(),
-    title: archiveJson.title,
-    summary: archiveJson.summary,
-    keyPoints: archiveJson.keyPoints,
-    sources: archiveJson.sources,
-    messageCount: selectedMessages.length,
-    messages: selectedMessages.map(m => ({
-      role: m.role,
-      content: m.content,
-      depthLevel: m.depthLevel,
-      timestamp: m.timestamp,
-      sources: m.sources,
-      localSparkIds: m.localSparkIds,
-    })),
-  }, null, 2);
-
   let archiveJson: ArchiveJson;
   const userInstruction = customPrompt?.trim()
     ? `\n\n用户额外要求（请在归档时重点考虑）：\n${customPrompt.trim()}\n`
@@ -231,6 +213,24 @@ export async function archiveDiscussionMessages(
       };
     }
   }
+
+  // Build full archive content (all original messages + extracted key points, JSON for fidelity)
+  const fullContent = JSON.stringify({
+    archivedAt: new Date().toISOString(),
+    title: archiveJson.title,
+    summary: archiveJson.summary,
+    keyPoints: archiveJson.keyPoints,
+    sources: archiveJson.sources,
+    messageCount: selectedMessages.length,
+    messages: selectedMessages.map(m => ({
+      role: m.role,
+      content: m.content,
+      depthLevel: m.depthLevel,
+      timestamp: m.timestamp,
+      sources: m.sources,
+      localSparkIds: m.localSparkIds,
+    })),
+  }, null, 2);
 
   // Store in content_cards — content field holds full dialogue JSON
   const card = {
