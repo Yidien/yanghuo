@@ -13,17 +13,47 @@ import { searchStackExchange } from './stackExchange';
 import { searchHackerNews } from './hackerNews';
 import { searchReddit } from './reddit';
 import { searchGitHub } from './github';
-import { searchWolframAlpha } from './wolframAlpha';
+
+type SourceType = SearchResult['source'];
 
 interface TimedResult {
   results: SearchResult[];
   source: string;
+  sourceType: SourceType;
   ok: boolean;
 }
 
 const TIMEOUT_MS = 3000;
 
-async function runWithTimeout(fn: () => Promise<SearchResult[]>, source: string): Promise<TimedResult> {
+const SOURCE_WEIGHTS: Record<SourceType, number> = {
+  paper: 1.2,
+  knowledge: 1.1,
+  web: 1.0,
+  community: 0.9,
+  code: 0.8,
+  compute: 0.7,
+};
+
+function scoreResult(query: string, result: SearchResult): number {
+  const q = query.toLowerCase();
+  const words = q.split(/\s+/).filter(w => w.length > 0);
+  if (words.length === 0) return SOURCE_WEIGHTS[result.source] || 1.0;
+  const title = result.title.toLowerCase();
+  const snippet = result.snippet.toLowerCase();
+  let score = 0;
+  for (const word of words) {
+    if (title.includes(word)) score += 3;
+    if (snippet.includes(word)) score += 1;
+  }
+  score *= SOURCE_WEIGHTS[result.source] || 1.0;
+  return score;
+}
+
+async function runWithTimeout(
+  fn: () => Promise<SearchResult[]>,
+  source: string,
+  sourceType: SourceType,
+): Promise<TimedResult> {
   try {
     const result = await Promise.race([
       fn(),
@@ -31,56 +61,55 @@ async function runWithTimeout(fn: () => Promise<SearchResult[]>, source: string)
         setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS)
       ),
     ]);
-    return { results: result, source, ok: true };
+    return { results: result, source, sourceType, ok: true };
   } catch {
-    return { results: [], source, ok: false };
+    return { results: [], source, sourceType, ok: false };
   }
 }
 
-export async function orchestrateSearch(query: string, depth: DepthLevel): Promise<{
+export async function orchestrateSearch(
+  query: string,
+  depth: DepthLevel,
+  enabledSources?: Set<SourceType>,
+): Promise<{
   allResults: SearchResult[];
   contextText: string;
 }> {
   const settings = useSettingsStore.getState().settings;
   const tasks: Promise<TimedResult>[] = [];
 
-  const add = (fn: () => Promise<SearchResult[]>, source: string) => {
-    tasks.push(runWithTimeout(fn, source));
+  const isEnabled = (type: SourceType) => !enabledSources || enabledSources.has(type);
+
+  const add = (fn: () => Promise<SearchResult[]>, source: string, sourceType: SourceType) => {
+    if (!isEnabled(sourceType)) return;
+    tasks.push(runWithTimeout(fn, source, sourceType));
   };
 
   // ELI5 / 小白: simple, accessible sources
   if (settings.tavilyApiKey) {
-    add(() => searchTavily(query, settings.tavilyApiKey), 'Tavily');
+    add(() => searchTavily(query, settings.tavilyApiKey), 'Tavily', 'web');
   }
   if (settings.braveApiKey) {
-    add(() => searchBrave(query, settings.braveApiKey), 'Brave');
+    add(() => searchBrave(query, settings.braveApiKey), 'Brave', 'web');
   }
-  add(() => searchWikipedia(query), 'Wikipedia');
-  add(() => searchBaiduBaike(query), '百度百科');
-  add(() => searchStackExchange(query), 'StackExchange');
+  add(() => searchWikipedia(query), 'Wikipedia', 'knowledge');
+  add(() => searchBaiduBaike(query), '百度百科', 'knowledge');
+  add(() => searchStackExchange(query), 'StackExchange', 'community');
 
   // 教科书 / Textbook: adds papers
   if (depth === 'textbook' || depth === 'research') {
-    add(() => searchSemanticScholar(query), 'SemanticScholar');
-    add(() => searchAlphaXiv(query), 'alphaXiv');
-    add(() => searchGitHub(query, settings.llmProvider === 'github' ? undefined : undefined), 'GitHub');
-    if (settings.llmProvider) {
-      // Wolfram only available with API key from settings for now
-    }
+    add(() => searchSemanticScholar(query), 'SemanticScholar', 'paper');
+    add(() => searchAlphaXiv(query), 'alphaXiv', 'paper');
+    add(() => searchGitHub(query), 'GitHub', 'code');
   }
 
   // 研究 / Research: adds more academic + community sources
   if (depth === 'research') {
-    add(() => searchArxiv(query), 'arXiv');
-    add(() => searchOpenAlex(query), 'OpenAlex');
-    add(() => searchCORE(query), 'CORE');
-    add(() => searchHackerNews(query), 'HackerNews');
-    add(() => searchReddit(query), 'Reddit');
-    // WolframAlpha at research level too
-    const wfaKey = settings.llmProvider; // placeholder — would need dedicated WFA key field
-    if (wfaKey) {
-      add(() => searchWolframAlpha(query, ''), 'WolframAlpha');
-    }
+    add(() => searchArxiv(query), 'arXiv', 'paper');
+    add(() => searchOpenAlex(query), 'OpenAlex', 'paper');
+    add(() => searchCORE(query), 'CORE', 'paper');
+    add(() => searchHackerNews(query), 'HackerNews', 'community');
+    add(() => searchReddit(query), 'Reddit', 'community');
   }
 
   // Run all searches in parallel
@@ -96,5 +125,10 @@ export async function orchestrateSearch(query: string, depth: DepthLevel): Promi
     }
   }
 
-  return { allResults, contextText };
+  // Sort by relevance score (keyword match × source weight)
+  const scored = allResults.map(r => ({ result: r, score: scoreResult(query, r) }));
+  scored.sort((a, b) => b.score - a.score);
+  const sortedResults = scored.map(s => s.result);
+
+  return { allResults: sortedResults, contextText };
 }

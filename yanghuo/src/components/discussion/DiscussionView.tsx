@@ -11,6 +11,15 @@ const DEPTH_OPTIONS: { key: DepthLevel; label: string }[] = [
   { key: 'research', label: '研究' },
 ];
 
+const SOURCE_FILTER_OPTIONS: { key: 'web' | 'paper' | 'knowledge' | 'community' | 'code' | 'compute'; label: string }[] = [
+  { key: 'web', label: '网页' },
+  { key: 'paper', label: '论文' },
+  { key: 'knowledge', label: '百科' },
+  { key: 'community', label: '社区' },
+  { key: 'code', label: '代码' },
+  { key: 'compute', label: '计算' },
+];
+
 export function DiscussionView() {
   const { currentSpark, sparks } = useSparkStore();
   const {
@@ -22,6 +31,8 @@ export function DiscussionView() {
     loadDiscussions,
     localContextEnabled,
     setLocalContextEnabled,
+    sourceFilter,
+    toggleSourceFilter,
   } = useDiscussionStore();
   const [input, setInput] = useState('');
   const [depth, setDepth] = useState<DepthLevel>('textbook');
@@ -187,6 +198,25 @@ export function DiscussionView() {
             </svg>
             本地
           </button>
+        </div>
+
+        {/* Source type filter */}
+        <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+          <span className="text-[10px] text-zinc-500 shrink-0">来源：</span>
+          {SOURCE_FILTER_OPTIONS.map(opt => (
+            <button
+              key={opt.key}
+              onClick={() => toggleSourceFilter(opt.key)}
+              className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors ${
+                sourceFilter[opt.key]
+                  ? 'bg-zinc-700 text-zinc-200'
+                  : 'bg-zinc-800/50 text-zinc-600 line-through'
+              }`}
+              title={sourceFilter[opt.key] ? `已启用${opt.label}` : `已关闭${opt.label}`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
 
         {/* Input */}

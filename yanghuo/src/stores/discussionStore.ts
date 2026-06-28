@@ -10,18 +10,33 @@ import { archiveDiscussionMessages } from '../services/archive';
 import { useSettingsStore } from './settingsStore';
 import { useSparkStore } from './sparkStore';
 
+type SourceType = SearchResult['source'];
+
+const ALL_SOURCE_TYPES: SourceType[] = ['web', 'paper', 'knowledge', 'community', 'code', 'compute'];
+
+const DEFAULT_SOURCE_FILTER: Record<SourceType, boolean> = {
+  web: true,
+  paper: true,
+  knowledge: true,
+  community: true,
+  code: true,
+  compute: true,
+};
+
 interface DiscussionState {
   discussions: Discussion[];
   currentDiscussion: Discussion | null;
   streaming: boolean;
   streamingContent: string;
   localContextEnabled: boolean;
+  sourceFilter: Record<SourceType, boolean>;
   loadDiscussions: (sparkId: string) => Promise<void>;
   createDiscussion: (sparkId: string, title: string) => Promise<Discussion>;
   selectDiscussion: (id: string) => void;
   sendMessage: (message: string, depthLevel: DepthLevel) => Promise<void>;
   archiveDiscussion: (id: string, roundCount?: number) => Promise<ArchiveResult | null>;
   setLocalContextEnabled: (enabled: boolean) => void;
+  toggleSourceFilter: (type: SourceType) => void;
 }
 
 export const useDiscussionStore = create<DiscussionState>((set, get) => ({
@@ -30,6 +45,7 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
   streaming: false,
   streamingContent: '',
   localContextEnabled: true,
+  sourceFilter: { ...DEFAULT_SOURCE_FILTER },
 
   loadDiscussions: async (sparkId) => {
     try {
@@ -111,10 +127,13 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
     });
 
     try {
-      // Orchestrate multi-source search (Phase 3)
+      // Orchestrate multi-source search (Phase 3 + 8.3)
       let searchResults: SearchResult[] = [];
       try {
-        const { allResults } = await orchestrateSearch(message, depthLevel);
+        const enabledSources = new Set<SourceType>(
+          ALL_SOURCE_TYPES.filter(t => get().sourceFilter[t])
+        );
+        const { allResults } = await orchestrateSearch(message, depthLevel, enabledSources);
         searchResults = allResults;
       } catch { /* search failure non-blocking */ }
 
@@ -255,4 +274,8 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
   },
 
   setLocalContextEnabled: (enabled) => set({ localContextEnabled: enabled }),
+
+  toggleSourceFilter: (type) => set((state) => ({
+    sourceFilter: { ...state.sourceFilter, [type]: !state.sourceFilter[type] },
+  })),
 }));
