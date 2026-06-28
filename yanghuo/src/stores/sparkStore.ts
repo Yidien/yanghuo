@@ -5,6 +5,7 @@ import { sparks, sparkRelations } from '../db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { CapacitorSQLite } from '@capacitor-community/sqlite';
 import { generateEmbeddingForSpark, isEmbeddingAvailable } from '../services/embedding';
+import { hybridSearch } from '../services/semanticSearch';
 
 interface SparkState {
   sparks: Spark[];
@@ -279,37 +280,13 @@ export const useSparkStore = create<SparkState>((set, get) => ({
     set({ searchQuery: query, loading: true });
 
     try {
-      const words = query.split(/\s+/).filter(w => w.length > 0);
-      const ftsQuery = words.map(w => `"${w}"*`).join(' ');
-      const result = await CapacitorSQLite.query({
-        database: 'yanghuo',
-        statement: `
-          SELECT s.* FROM sparks s
-          INNER JOIN sparks_fts fts ON s.rowid = fts.rowid
-          WHERE sparks_fts MATCH ?
-          ORDER BY rank
-          LIMIT 20
-        `,
-        values: [ftsQuery],
-      });
-
-      if (result.values && result.values.length > 0) {
-        const results = result.values.map((row: any) => ({
-          id: row.id,
-          title: row.title,
-          type: row.type,
-          status: row.status,
-          tags: JSON.parse(row.tags || '[]'),
-          related: JSON.parse(row.related || '[]'),
-          embedding: JSON.parse(row.embedding || '[]'),
-          createdAt: row.created_at,
-          updatedAt: row.updated_at,
-        }));
+      const results = await hybridSearch(query, get().sparks);
+      if (results.length > 0) {
         set({ searchResults: results, loading: false });
         return;
       }
     } catch (e) {
-      console.warn('FTS5 search failed, falling back to local filter:', e);
+      console.warn('Hybrid search failed, falling back to local filter:', e);
     }
 
     // Fallback to local filter
