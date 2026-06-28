@@ -8,7 +8,7 @@ const ARCHIVE_PROMPT = `你是一个知识提炼助手。请从以下对话记�
 1. 返回严格的JSON格式，不要markdown代码块，不要额外文字
 2. 格式：{"title":"知识点标题","summary":"一段完整的概述","keyPoints":["要点1","要点2","要点3"],"sources":["来源1","来源2"]}
 3. title: 精炼的知识点标题（≤20字）
-4. summary: 完整概述，包含关键概念和逻辑链条（≤500字）
+4. summary: 完整详细的概述，包含所有关键概念、逻辑链条、重要细节，不要截断，不要省略，篇幅不限
 5. keyPoints: 3-7个核心要点，简洁
 6. sources: 对话中提到的外部来源名称列表
 
@@ -33,7 +33,7 @@ function parseArchiveJson(raw: string): ArchiveJson {
     const parsed = JSON.parse(raw);
     return {
       title: parsed.title || '未命名知识点',
-      summary: parsed.summary || raw.slice(0, 300),
+      summary: parsed.summary || raw,
       keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints.slice(0, 7) : [],
       sources: Array.isArray(parsed.sources) ? parsed.sources : [],
     };
@@ -46,7 +46,7 @@ function parseArchiveJson(raw: string): ArchiveJson {
       const parsed = JSON.parse(codeMatch[1]);
       return {
         title: parsed.title || '未命名知识点',
-        summary: parsed.summary || codeMatch[1].slice(0, 300),
+        summary: parsed.summary || codeMatch[1],
         keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints.slice(0, 7) : [],
         sources: Array.isArray(parsed.sources) ? parsed.sources : [],
       };
@@ -60,7 +60,7 @@ function parseArchiveJson(raw: string): ArchiveJson {
       const parsed = JSON.parse(jsonMatch[0]);
       return {
         title: parsed.title || '未命名知识点',
-        summary: parsed.summary || jsonMatch[0].slice(0, 300),
+        summary: parsed.summary || jsonMatch[0],
         keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints.slice(0, 7) : [],
         sources: Array.isArray(parsed.sources) ? parsed.sources : [],
       };
@@ -71,7 +71,7 @@ function parseArchiveJson(raw: string): ArchiveJson {
   const firstLine = raw.split('\n')[0].slice(0, 50);
   return {
     title: firstLine || '未命名知识点',
-    summary: raw.slice(0, 500),
+    summary: raw,
     keyPoints: [],
     sources: [],
   };
@@ -207,7 +207,7 @@ export async function archiveDiscussionMessages(
       const lastUser = selectedMessages.filter(m => m.role === 'user').pop();
       archiveJson = {
         title: lastUser?.content.slice(0, 50) || '对话归档',
-        summary: dialogueText.slice(0, 500),
+        summary: dialogueText,
         keyPoints: [],
         sources: [],
       };

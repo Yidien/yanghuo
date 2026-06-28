@@ -403,7 +403,7 @@ export const useSparkStore = create<SparkState>((set, get) => ({
           id: generateId(),
           sparkId,
           title: r.title.slice(0, 200) || '未命名资料',
-          summary: r.snippet.slice(0, 500),
+          summary: r.snippet,
           content: r.snippet,
           sourceType: r.source,
           sourceUrl: r.url,

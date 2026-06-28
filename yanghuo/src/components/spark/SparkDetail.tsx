@@ -398,7 +398,7 @@ export function SparkDetail() {
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {selectedRef.summary && (
                 <div className="mb-4">
-                  <p className="text-xs text-zinc-500 mb-1">摘要</p>
+                  <p className="text-xs text-zinc-500 mb-1">详细摘要</p>
                   <div className="text-sm text-zinc-300 leading-relaxed">
                     <MarkdownRenderer content={selectedRef.summary} />
                   </div>
@@ -422,49 +422,6 @@ export function SparkDetail() {
                   ) : null;
                 } catch { return null; }
               })()}
-              <div>
-                <p className="text-xs text-zinc-500 mb-1">完整内容</p>
-                {selectedRef.sourceType === 'discussion_archive' ? (
-                  <div className="space-y-3">
-                    {(() => {
-                      try {
-                        const data = JSON.parse(selectedRef.content);
-                        return (data.messages || []).map((m: any, i: number) => (
-                          <div key={i} className={`p-3 rounded-xl ${
-                            m.role === 'user'
-                              ? 'bg-orange-500/10 border border-orange-500/20'
-                              : 'bg-zinc-800 border border-zinc-700'
-                          }`}>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-[10px] font-medium text-zinc-500">
-                                {m.role === 'user' ? '用户' : '助手'}
-                              </span>
-                              {m.depthLevel && (
-                                <span className="text-[10px] text-zinc-600">
-                                  · {m.depthLevel === 'eli5' ? '小白' : m.depthLevel === 'textbook' ? '教科书' : '研究'}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-sm text-zinc-300 leading-relaxed">
-                              <MarkdownRenderer content={m.content} />
-                            </div>
-                          </div>
-                        ));
-                      } catch {
-                        return (
-                          <div className="text-sm text-zinc-400 leading-relaxed">
-                            <MarkdownRenderer content={selectedRef.content} />
-                          </div>
-                        );
-                      }
-                    })()}
-                  </div>
-                ) : (
-                  <div className="text-sm text-zinc-400 leading-relaxed">
-                    <MarkdownRenderer content={selectedRef.content} />
-                  </div>
-                )}
-              </div>
             </div>
             {selectedRef.sourceUrl && (
               <div className="px-5 py-3 border-t border-zinc-700 shrink-0">
