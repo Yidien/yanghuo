@@ -4,6 +4,7 @@ import { getDb, generateId, now } from '../db/client';
 import { sparks, sparkRelations } from '../db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { CapacitorSQLite } from '@capacitor-community/sqlite';
+import { generateEmbeddingForSpark, isEmbeddingAvailable } from '../services/embedding';
 
 interface SparkState {
   sparks: Spark[];
@@ -52,6 +53,24 @@ async function syncSparkFTS(spark: { id: string; title: string; tags: string[] }
     }
   } catch (e) {
     console.warn('FTS sync failed (non-critical):', e);
+  }
+}
+
+async function generateAndStoreEmbedding(sparkId: string, title: string, tags: string[]): Promise<void> {
+  if (!isEmbeddingAvailable()) return;
+  const embedding = await generateEmbeddingForSpark(title, tags);
+  if (!embedding || embedding.length === 0) return;
+  try {
+    const db = getDb();
+    await db.update(sparks).set({ embedding } as any).where(eq(sparks.id, sparkId));
+    set({
+      sparks: get().sparks.map(s => s.id === sparkId ? { ...s, embedding } : s),
+      currentSpark: get().currentSpark?.id === sparkId
+        ? { ...get().currentSpark!, embedding }
+        : get().currentSpark,
+    });
+  } catch (e) {
+    console.warn('Failed to store embedding (non-critical):', e);
   }
 }
 
@@ -120,6 +139,9 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       await db.insert(sparks).values(spark);
       set({ sparks: [spark, ...get().sparks] });
       syncSparkFTS(spark, 'insert');
+      generateAndStoreEmbedding(spark.id, spark.title, spark.tags).catch(e =>
+        console.warn('Embedding generation failed (non-critical):', e)
+      );
     } catch (e) {
       console.error('Failed to save spark:', e);
       set({ sparks: [spark, ...get().sparks] });
@@ -149,6 +171,11 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       if (current && (updated.title || updated.tags)) {
         syncSparkFTS({ id, title: updated.title || current.title, tags: updated.tags || current.tags }, 'delete');
         syncSparkFTS({ id, title: updated.title || current.title, tags: updated.tags || current.tags }, 'insert');
+        const newTitle = updated.title ?? current.title;
+        const newTags = updated.tags ?? current.tags;
+        generateAndStoreEmbedding(id, newTitle, newTags).catch(e =>
+          console.warn('Embedding regeneration failed (non-critical):', e)
+        );
       }
     } catch (e) {
       console.error('Failed to update spark:', e);
