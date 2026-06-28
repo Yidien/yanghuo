@@ -130,7 +130,8 @@ const MessageList = memo(function MessageList() {
     <div
       ref={scrollRef}
       onScroll={handleScroll}
-      className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
+      className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4 [scrollbar-gutter:stable]"
+      style={{ overscrollBehavior: 'contain' }}
     >
       {isEmpty && (
         <div className="text-center text-zinc-500 py-12">
@@ -285,7 +286,7 @@ export function DiscussionView() {
   if (!currentSpark) return null;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden">
       {/* Header */}
       <div className="px-6 py-4 border-b border-zinc-700 shrink-0">
         <div className="flex items-center justify-between gap-3">
@@ -304,10 +305,10 @@ export function DiscussionView() {
         </div>
       </div>
 
-      {/* Messages — subscribes to streamingContent, isolated from InputArea */}
+      {/* Messages — flex-1 + min-h-0 to constrain height, scrollable */}
       <MessageList />
 
-      {/* Input — does not subscribe to streamingContent, stable during streaming */}
+      {/* Input — shrink-0, never grows, never pushed down by content */}
       <InputArea />
     </div>
   );
