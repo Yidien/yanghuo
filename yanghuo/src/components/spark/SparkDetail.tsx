@@ -185,9 +185,9 @@ export function SparkDetail() {
       </div>
 
       {/* Content area: two-column layout */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-hidden">
         {/* Left panel: discussions / notes / references */}
-        <div className="w-96 border-r border-zinc-700 flex flex-col shrink-0">
+        <div className="w-96 border-r border-zinc-700 flex flex-col shrink-0 min-h-0">
           {/* Tab switcher */}
           <div className="flex border-b border-zinc-700 shrink-0">
             <button

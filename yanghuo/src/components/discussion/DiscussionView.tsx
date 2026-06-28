@@ -128,7 +128,7 @@ const MessageList = memo(function MessageList() {
     <div
       ref={scrollRef}
       onScroll={handleScroll}
-      className="absolute inset-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4"
+      className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4"
       style={{ overscrollBehavior: 'contain' }}
     >
       {isEmpty && (
@@ -159,8 +159,6 @@ const MessageList = memo(function MessageList() {
           </div>
         </div>
       )}
-      {/* Spacer at bottom so last message isn't hidden behind InputArea */}
-      <div className="h-48 shrink-0" aria-hidden="true" />
     </div>
   );
 });
@@ -197,7 +195,7 @@ const InputArea = memo(function InputArea() {
   };
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 z-10 bg-zinc-950/95 backdrop-blur-sm border-t border-zinc-700 px-6 py-4 space-y-3">
+    <div className="shrink-0 border-t border-zinc-700 bg-zinc-950 px-6 py-4 space-y-3">
       {/* Depth selector + local context toggle */}
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
@@ -250,7 +248,7 @@ const InputArea = memo(function InputArea() {
         ))}
       </div>
 
-      {/* Input — fixed at bottom, never moves */}
+      {/* Input — shrink-0, never grows, pinned by flex layout */}
       <div className="flex gap-2">
         <textarea
           value={input}
@@ -286,9 +284,9 @@ export function DiscussionView() {
   if (!currentSpark) return null;
 
   return (
-    <div className="relative flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Header — fixed at top */}
-      <div className="px-6 py-4 border-b border-zinc-700 shrink-0 relative z-20 bg-zinc-950">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden">
+      {/* Header — shrink-0, fixed height */}
+      <div className="shrink-0 px-6 py-4 border-b border-zinc-700 bg-zinc-950">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold text-zinc-100 tracking-tight truncate">{currentSpark.title}</h2>
@@ -305,10 +303,10 @@ export function DiscussionView() {
         </div>
       </div>
 
-      {/* Messages — absolutely positioned scroll container, fills remaining space */}
+      {/* Messages — flex-1 + min-h-0, this is the ONLY scrollable area */}
       <MessageList />
 
-      {/* Input — absolutely pinned to bottom, decoupled from message flow */}
+      {/* Input — shrink-0, pinned at bottom by flex column layout */}
       <InputArea />
     </div>
   );
