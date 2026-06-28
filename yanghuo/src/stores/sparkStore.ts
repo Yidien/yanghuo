@@ -479,6 +479,27 @@ export const useSparkStore = create<SparkState>((set, get) => ({
       await executeSQL('DELETE FROM content_cards WHERE id = ?', [cardId]);
       // Recompute spark status (deletion may demote)
       await get().updateSparkStatus(sparkId, true);
+      // If no more discussion_archive cards for this spark, clear archived flag on all its discussions
+      const remaining = await querySQL<any>(
+        "SELECT id FROM content_cards WHERE spark_id = ? AND source_type = 'discussion_archive'",
+        [sparkId]
+      );
+      if (remaining.length === 0) {
+        await executeSQL(
+          'UPDATE discussions SET archived = 0 WHERE spark_id = ?',
+          [sparkId]
+        );
+        // Update local state
+        set({
+          discussions: [] // will be reloaded by component calling loadDiscussions
+        });
+        // Trigger discussion store reload
+        const { useDiscussionStore } = await import('./discussionStore');
+        const disc = useDiscussionStore.getState().currentDiscussion;
+        if (disc && disc.sparkId === sparkId) {
+          useDiscussionStore.getState().loadDiscussions(sparkId);
+        }
+      }
     } catch (e) {
       console.error('deleteContentCard failed:', e);
     }

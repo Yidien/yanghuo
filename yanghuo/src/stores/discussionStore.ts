@@ -32,7 +32,7 @@ interface DiscussionState {
   createDiscussion: (sparkId: string, title: string) => Promise<Discussion>;
   selectDiscussion: (id: string) => void;
   sendMessage: (message: string, depthLevel: DepthLevel) => Promise<void>;
-  archiveDiscussion: (id: string, roundCount?: number) => Promise<ArchiveResult | null>;
+  archiveDiscussion: (id: string, roundCount?: number, customPrompt?: string) => Promise<ArchiveResult | null>;
   setLocalContextEnabled: (enabled: boolean) => void;
   toggleSourceFilter: (type: SourceType) => void;
 }
@@ -266,7 +266,7 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
     }
   },
 
-  archiveDiscussion: async (id, roundCount?: number) => {
+  archiveDiscussion: async (id, roundCount?: number, customPrompt?: string) => {
     const discussion = get().discussions.find(d => d.id === id);
     if (!discussion || discussion.messages.length === 0) return null;
 
@@ -275,10 +275,11 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
         discussion.sparkId,
         discussion.messages,
         roundCount,
+        customPrompt,
       );
 
       if (result) {
-        // Mark discussion as archived in DB
+        // Mark discussion as archived (historical flag — allows re-archiving but shows badge)
         try {
           await executeSQL(
             'UPDATE discussions SET archived = ?, updated_at = ? WHERE id = ?',
@@ -288,7 +289,7 @@ export const useDiscussionStore = create<DiscussionState>((set, get) => ({
           console.error('Failed to mark discussion archived:', e);
         }
 
-        // Update local state
+        // Update local state — keep archived flag, allow re-archiving
         set({
           discussions: get().discussions.map(d =>
             d.id === id ? { ...d, archived: true } : d,

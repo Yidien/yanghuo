@@ -118,6 +118,7 @@ export async function archiveDiscussionMessages(
   sparkId: string,
   messages: ChatMessage[],
   recentRoundCount?: number,
+  customPrompt?: string,
 ): Promise<ArchiveResult | null> {
   if (messages.length === 0) return null;
 
@@ -175,14 +176,17 @@ export async function archiveDiscussionMessages(
   }, null, 2);
 
   let archiveJson: ArchiveJson;
+  const userInstruction = customPrompt?.trim()
+    ? `\n\n用户额外要求（请在归档时重点考虑）：\n${customPrompt.trim()}\n`
+    : '';
   try {
-    const prompt = ARCHIVE_PROMPT + dialogueText;
+    const prompt = ARCHIVE_PROMPT + userInstruction + dialogueText;
     const raw = await callLLM(prompt, apiKey, settings.llmProvider);
     archiveJson = parseArchiveJson(raw);
   } catch (firstError) {
     console.warn('Primary archive prompt failed, trying fallback:', firstError);
     try {
-      const fallbackPrompt = ARCHIVE_FALLBACK_PROMPT + dialogueText;
+      const fallbackPrompt = ARCHIVE_FALLBACK_PROMPT + userInstruction + dialogueText;
       const raw = await callLLM(fallbackPrompt, apiKey, settings.llmProvider);
       archiveJson = parseArchiveJson(raw);
     } catch {
