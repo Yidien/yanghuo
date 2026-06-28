@@ -128,7 +128,7 @@ const MessageList = memo(function MessageList() {
     <div
       ref={scrollRef}
       onScroll={handleScroll}
-      className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4"
+      className="min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4"
       style={{ overscrollBehavior: 'contain' }}
     >
       {isEmpty && (
@@ -195,7 +195,7 @@ const InputArea = memo(function InputArea() {
   };
 
   return (
-    <div className="shrink-0 border-t border-zinc-700 bg-zinc-950 px-6 py-4 space-y-3">
+    <div className="border-t border-zinc-700 bg-zinc-950 px-6 py-4 space-y-3 overflow-hidden">
       {/* Depth selector + local context toggle */}
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
@@ -284,9 +284,12 @@ export function DiscussionView() {
   if (!currentSpark) return null;
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Header — shrink-0, fixed height */}
-      <div className="shrink-0 px-6 py-4 border-b border-zinc-700 bg-zinc-950">
+    <div
+      className="grid h-full min-h-0 overflow-hidden"
+      style={{ gridTemplateRows: 'auto 1fr auto' }}
+    >
+      {/* Row 1: Header — auto height, pinned top */}
+      <div className="shrink-0 px-6 py-4 border-b border-zinc-700 bg-zinc-950 overflow-hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold text-zinc-100 tracking-tight truncate">{currentSpark.title}</h2>
@@ -303,10 +306,10 @@ export function DiscussionView() {
         </div>
       </div>
 
-      {/* Messages — flex-1 + min-h-0, this is the ONLY scrollable area */}
+      {/* Row 2: Messages — 1fr, the ONLY scrollable area, strictly bounded */}
       <MessageList />
 
-      {/* Input — shrink-0, pinned at bottom by flex column layout */}
+      {/* Row 3: Input — auto height, pinned bottom, never moves */}
       <InputArea />
     </div>
   );
